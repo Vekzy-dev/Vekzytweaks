@@ -1,0 +1,9 @@
+# build output - the exe is published as a Release download, not committed
+*.exe
+*.pdb
+*.tmp
+# editor / OS clutter
+.vs/
+*.user
+Thumbs.db
+desktop.ini
