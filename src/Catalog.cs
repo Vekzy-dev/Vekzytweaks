@@ -1010,7 +1010,7 @@ namespace VekzyTweaks
                 "Disable Windows Copilot",
                 "Turns off the Copilot integration and its taskbar entry.",
                 "Copilot runs a background process and a web view. Removing it frees both.",
-                "No Copilot in Windows. Claude, ChatGPT and every browser AI are unaffected.",
+                "No Copilot in Windows. ChatGPT and other AI apps or websites are unaffected.",
                 false, true,
                 RegOp.D("HKCU", @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1),
                 RegOp.D("HKLM", @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1),
