@@ -162,6 +162,9 @@ namespace VekzyTweaks
         /// <summary>Ids of tweaks that contradict this one.</summary>
         public List<string> Conflicts = new List<string>();
 
+        /// <summary>The same tweaks by display name, for showing to people.</summary>
+        public List<string> ConflictNames = new List<string>();
+
         public List<RegOp> Ops = new List<RegOp>();
 
         // Anything that isn't a plain registry write: services, powercfg, bcdedit,

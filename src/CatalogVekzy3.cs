@@ -41,7 +41,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("taskbar-fast-thumbs", Catalog.CatTaskbar, Risk.Safe,
                 "Faster taskbar previews",
-                "ExtendedUIHoverTime=100 ms (default 400).",
+                "Taskbar window previews appear four times faster when you hover.",
                 "Hover a taskbar button and the window preview shows up almost instantly instead of after a pause.",
                 "Previews can pop up when you just sweep the mouse along the taskbar.",
                 false, true,
@@ -49,7 +49,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-no-recent-docs", Catalog.CatTaskbar, Risk.Safe,
                 "No recent files in jump lists",
-                "Start_TrackDocs=0.",
+                "Right-click menus on the taskbar stop listing your recent files.",
                 "Right-clicking a taskbar icon no longer builds a list of recently opened files, which is slow when some of them sit on a sleeping drive. Also keeps what you opened private when someone looks at your screen.",
                 "Jump lists don't show recent files. Pinned items still work.",
                 false, true,
@@ -57,7 +57,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-never-combine", Catalog.CatTaskbar, Risk.Safe,
                 "Never combine taskbar buttons",
-                "TaskbarGlomLevel=2.",
+                "Every window gets its own taskbar button with its name.",
                 "Every window gets its own labelled button, so you click straight to the one you want instead of opening a stack first.",
                 "Uses more taskbar space with lots of windows open.",
                 false, false,
@@ -65,7 +65,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-no-badges", Catalog.CatTaskbar, Risk.Safe,
                 "No badges on taskbar icons",
-                "TaskbarBadges=0.",
+                "Removes the little unread counters from taskbar icons.",
                 "Removes the unread counters and dots, so the taskbar stops pulling your eye mid-game.",
                 "You won't see unread counts on icons. Notifications still arrive.",
                 false, false,
@@ -73,7 +73,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-seconds", Catalog.CatTaskbar, Risk.Safe,
                 "Show seconds on the clock",
-                "ShowSecondsInSystemClock=1.",
+                "The taskbar clock shows seconds.",
                 "Handy for timing things. Pure preference.",
                 "The clock redraws every second, which costs a tiny bit of CPU.",
                 false, false,
@@ -81,7 +81,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-no-desktop-corner", Catalog.CatTaskbar, Risk.Safe,
                 "Remove the show-desktop corner",
-                "TaskbarSd=0.",
+                "Removes the \"show desktop\" sliver at the far right of the taskbar.",
                 "No more minimising everything because the mouse slid into the bottom-right corner during a game.",
                 "Win+D still shows the desktop.",
                 false, false,
@@ -89,7 +89,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-small-icons", Catalog.CatTaskbar, Risk.Safe,
                 "Small taskbar icons (Windows 10)",
-                "TaskbarSmallIcons=1.",
+                "Makes the Windows 10 taskbar smaller with small icons.",
                 "A slimmer taskbar, more room for the game.",
                 "Nothing. Windows 11 ignores it.",
                 false, false,
@@ -97,7 +97,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-no-people", Catalog.CatTaskbar, Risk.Safe,
                 "Remove the People button (Windows 10)",
-                "PeopleBand=0.",
+                "Removes the People button from the Windows 10 taskbar.",
                 "One less taskbar button and the contacts app it keeps loaded.",
                 "Nothing. Windows 11 doesn't have it.",
                 false, true,
@@ -105,7 +105,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-all-tray-icons", Catalog.CatTaskbar, Risk.Safe,
                 "Show every tray icon (Windows 10)",
-                "EnableAutoTray=0.",
+                "Shows every tray icon instead of hiding some behind the arrow.",
                 "Tray icons stop hiding behind the little arrow, so Discord, OBS and your VPN are always one click away.",
                 "The tray gets wider. Windows 11 sets this per app in Settings.",
                 false, false,
@@ -113,7 +113,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("start-no-recent-apps", Catalog.CatTaskbar, Risk.Safe,
                 "No \"Recently added\" in Start",
-                "HideRecentlyAddedApps=1 by policy.",
+                "Start stops showing a \"Recently added\" list of apps.",
                 "Start stops listing every installer and helper you just ran.",
                 "Newly installed apps aren't highlighted. Search still finds them.",
                 false, true,
@@ -126,7 +126,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("edge-no-desktop-shortcut", Catalog.CatExplorer, Risk.Safe,
                 "Stop Edge putting shortcuts on the desktop",
-                "CreateDesktopShortcutDefault=0 for the Edge updater.",
+                "Edge updates stop putting a new shortcut on your desktop.",
                 "Every Edge update used to drop its icon back on your desktop. This tells the updater not to.",
                 "Nothing.",
                 false, true,
@@ -134,7 +134,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("no-app-archiving", Catalog.CatStorage, Risk.Safe,
                 "Don't archive apps you haven't used",
-                "AllowAutomaticAppArchiving=0 by policy.",
+                "Windows stops removing apps you haven't opened in a while.",
                 "Windows quietly removes Store apps it thinks you don't use and re-downloads them when you open them. That's a surprise download right when you want to play.",
                 "Unused Store apps keep their disk space.",
                 false, true,
@@ -142,7 +142,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("maintenance-off", Catalog.CatUpdates, Risk.Moderate,
                 "Disable automatic maintenance",
-                "MaintenanceDisabled=1.",
+                "Turns off Windows' nightly automatic maintenance run.",
                 "Stops the nightly maintenance window (defrag, scans, update staging) from kicking in when the PC goes idle, which is often mid-download or while a game is paused.",
                 "You'll want to run Disk Cleanup and optimise drives yourself now and then. Windows Update still works.",
                 false, false,

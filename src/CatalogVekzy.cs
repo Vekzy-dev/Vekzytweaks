@@ -92,7 +92,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("mpo-off", Catalog.CatGaming, Risk.Moderate,
                 "Disable Multiplane Overlay (MPO)",
-                "OverlayTestMode=5 under the DWM key.",
+                "Turns off Multiplane Overlay, a display feature behind a lot of flicker and stutter on multi-monitor setups.",
                 "MPO is behind a lot of the black-flicker and stutter reports on multi-monitor setups, especially with a high refresh screen next to a 60 Hz one. Only turn it on if you actually see that.",
                 "A little more GPU work for video playback. Recent 24H2 builds can ignore the value.",
                 true, false,
@@ -110,7 +110,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ink-workspace-off", Catalog.CatGaming, Risk.Safe,
                 "Disable Windows Ink Workspace",
-                "AllowWindowsInkWorkspace=0 by policy.",
+                "Turns off the Windows Ink pen panel.",
                 "Drawing tablets (osu!, art apps) otherwise get the Ink overlay and pen flicks layered on top of the driver.",
                 "The Ink Workspace panel is gone. Pen input itself still works.",
                 false, true,
@@ -124,7 +124,7 @@ namespace VekzyTweaks
             const string dns = @"SYSTEM\CurrentControlSet\Services\Dnscache\Parameters";
             l.Add(Catalog.Mk("dns-negative-cache", Catalog.CatNetwork, Risk.Safe,
                 "Don't cache failed DNS lookups",
-                "MaxNegativeCacheTtl=0 on the DNS client.",
+                "Windows stops remembering \"that website doesn't exist\" after one failed lookup.",
                 "When a lookup fails once (router hiccup, VPN switching) Windows keeps answering \"not found\" for several minutes. This makes it ask again straight away.",
                 "Nothing user-facing.",
                 false, true,
@@ -132,7 +132,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("smb-throttle-off", Catalog.CatNetwork, Risk.Safe,
                 "Remove SMB bandwidth throttling",
-                "DisableBandwidthThrottling=1 on the workstation service.",
+                "Stops Windows slowing down copies to and from network folders.",
                 "Windows slows file copies to network shares when it thinks the link is high latency. On Wi-Fi it guesses wrong a lot.",
                 "Nothing user-facing.",
                 false, true,
@@ -140,35 +140,35 @@ namespace VekzyTweaks
 
             l.Add(NicProperty("nic-eee-off", Risk.Safe, true,
                 "Disable Energy Efficient Ethernet",
-                "*EEE=0 on every physical adapter that has the setting.",
+                "Turns off Energy Efficient Ethernet on every network card that has it.",
                 "EEE drops the link into low-power between packets. Waking it back up adds latency right when a game packet arrives.",
                 "Slightly higher idle power on the network card.",
                 "*EEE", "0"));
 
             l.Add(NicProperty("nic-interrupt-mod-off", Risk.Aggressive, false,
                 "Disable interrupt moderation",
-                "*InterruptModeration=0 on every physical adapter that has the setting.",
+                "Network cards hand each packet over the moment it arrives instead of in batches.",
                 "The NIC normally waits and batches packets into one interrupt. Turning that off delivers each packet the moment it lands.",
                 "More CPU time spent on networking, noticeable during big downloads. Worth it only for competitive play.",
                 "*InterruptModeration", "0"));
 
             l.Add(NicProperty("nic-flow-control-off", Risk.Moderate, false,
                 "Disable Ethernet flow control",
-                "*FlowControl=0 on every physical adapter that has the setting.",
+                "Network cards ignore \"please pause\" signals from the router or switch.",
                 "Pause frames from a congested switch stall the whole link for a moment. Without them, TCP handles congestion on its own.",
                 "On a cheap, overloaded switch you might see more retransmits.",
                 "*FlowControl", "0"));
 
             l.Add(NicProperty("nic-lso-off", Risk.Moderate, false,
                 "Disable Large Send Offload",
-                "*LsoV2IPv4=0 and *LsoV2IPv6=0 on every physical adapter.",
+                "The CPU splits up big uploads itself instead of the network card doing it.",
                 "LSO lets the card chop up big sends, but some drivers hold packets to do it, which shows up as latency spikes in games and calls.",
                 "A bit more CPU during large uploads.",
                 "*LsoV2IPv4|*LsoV2IPv6", "0"));
 
             l.Add(Catalog.Mk("wifi-sense-off", Catalog.CatNetwork, Risk.Safe,
                 "Don't auto-join suggested hotspots",
-                "AutoConnectAllowedOEM=0 for the Wi-Fi network manager.",
+                "Windows stops connecting by itself to open hotspots it suggests.",
                 "Stops Windows from joining open \"suggested\" hotspots in the background, which drops your real connection for a few seconds.",
                 "Nothing user-facing.",
                 false, true,
@@ -195,7 +195,7 @@ namespace VekzyTweaks
 
             l.Add(PowerSetting("epp-performance", Catalog.CatPower, Risk.Moderate, false,
                 "Energy preference to full performance",
-                "Processor energy performance preference = 0 on AC.",
+                "Tells the CPU to always choose speed over saving power when plugged in.",
                 "Tells the CPU's own boost logic to prefer speed over efficiency. Ultimate Performance already does this, this covers you if you stay on Balanced.",
                 "Higher idle temps and fan noise.",
                 SubCpu, Epp, 0));
@@ -210,21 +210,21 @@ namespace VekzyTweaks
 
             l.Add(MmAgent("mmagent-prelaunch-off", Risk.Safe, false,
                 "Disable app pre-launch",
-                "Disable-MMAgent -ApplicationPreLaunch.",
+                "Stops Windows starting Store apps in the background before you open them. (Disable-MMAgent)",
                 "Windows guesses which Store apps you'll open and starts them in the background ahead of time. That's RAM and disk you didn't ask to spend.",
                 "Store apps you open a lot launch a moment slower.",
                 "ApplicationPreLaunch"));
 
             l.Add(MmAgent("mmagent-compression-off", Risk.Moderate, false,
                 "Disable memory compression",
-                "Disable-MMAgent -MemoryCompression.",
+                "Stops Windows compressing memory pages. (Disable-MMAgent)",
                 "Compression trades CPU time for RAM. With 16 GB or more you have the RAM, so the CPU work is wasted, and decompressing a page shows up as a hitch.",
                 "Task Manager's \"In use\" goes UP, not down: pages that used to be stored compressed now take their full size. On 8 GB machines you'll page to disk sooner. Only for 16 GB and up, and only if you see hitches.",
                 "MemoryCompression"));
 
             l.Add(MmAgent("mmagent-pagecombine-off", Risk.Safe, false,
                 "Disable page combining",
-                "Disable-MMAgent -PageCombining.",
+                "Stops Windows scanning memory for identical pages to merge. (Disable-MMAgent)",
                 "Windows periodically scans RAM for identical pages to merge. That scan is CPU work you don't need with plenty of memory.",
                 "Slightly higher RAM use.",
                 "PageCombining"));
@@ -257,7 +257,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("inking-typing-off", Catalog.CatPrivacy, Risk.Safe,
                 "Stop collecting typing and inking data",
-                "RestrictImplicitTextCollection / InkCollection = 1, HarvestContacts = 0.",
+                "Stops Windows learning from what you type and write, and from your contacts.",
                 "Windows builds a personal dictionary from what you type and write and syncs it. That's a background indexer you don't need.",
                 "Handwriting recognition stops learning your writing.",
                 false, true,
@@ -268,7 +268,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("app-tracking-off", Catalog.CatPrivacy, Risk.Safe,
                 "Stop tracking which apps you launch",
-                "Start_TrackProgs=0.",
+                "Start stops keeping track of which apps you open most.",
                 "Every launch gets logged for the Start menu's \"most used\" list.",
                 "Start no longer shows a most-used list.",
                 false, true,
@@ -276,7 +276,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ceip-off", Catalog.CatPrivacy, Risk.Safe,
                 "Leave the Customer Experience program",
-                "CEIPEnable=0 by policy.",
+                "Leaves Microsoft's Customer Experience Improvement Program.",
                 "Stops the SQM usage uploader that runs on a schedule.",
                 "Nothing user-facing.",
                 false, true,
@@ -284,7 +284,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("appcompat-telemetry-off", Catalog.CatPrivacy, Risk.Safe,
                 "Disable app compatibility telemetry",
-                "AITEnable=0, DisableInventory=1, DisableUAR=1 by policy.",
+                "Stops Windows collecting and sending a list of the apps you have installed.",
                 "The inventory collector scans every installed program and is one of the usual causes of the random CompatTelRunner CPU spike.",
                 "Nothing user-facing.",
                 false, true,
@@ -309,7 +309,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("speech-online-off", Catalog.CatPrivacy, Risk.Safe,
                 "Disable online speech recognition",
-                "OnlineSpeechPrivacy HasAccepted=0.",
+                "Voice typing and speech recognition stop sending your voice to Microsoft.",
                 "Stops voice snippets going to the cloud service.",
                 "Voice typing (Win+H) and dictation in some apps stop working.",
                 false, false,
@@ -317,7 +317,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("language-list-off", Catalog.CatPrivacy, Risk.Safe,
                 "Don't share your language list with websites",
-                "HttpAcceptLanguageOptOut=1.",
+                "Websites can't see the list of languages set up on your PC.",
                 "One less fingerprinting signal for every site you visit.",
                 "Some sites pick their language from your IP instead.",
                 false, true,
@@ -325,7 +325,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("wer-policy-off", Catalog.CatPrivacy, Risk.Moderate,
                 "Disable Windows Error Reporting",
-                "Windows Error Reporting Disabled=1.",
+                "Windows stops creating and sending crash reports.",
                 "When something crashes, WER collects a dump and queues an upload. That's disk and CPU right after a crash, when you want the machine back.",
                 "No crash dumps get sent, so Microsoft can't match your crash to a fix.",
                 false, false,
@@ -333,7 +333,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("cloud-clipboard-off", Catalog.CatPrivacy, Risk.Moderate,
                 "Disable cloud clipboard sync",
-                "AllowCrossDeviceClipboard=0 by policy.",
+                "Your clipboard stops syncing to your other devices.",
                 "Stops your clipboard being uploaded so it can sync to other devices.",
                 "Clipboard sync between your PCs/phone stops. Local Win+V history still works.",
                 false, false,
@@ -349,7 +349,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("edge-telemetry-off", Catalog.CatPrivacy, Risk.Safe,
                 "Turn off Edge usage reporting",
-                "MetricsReportingEnabled=0, PersonalizationReportingEnabled=0, DiagnosticData=0 by policy.",
+                "Edge stops sending usage data and browsing info to Microsoft.",
                 "Even if you don't use Edge, it runs background updaters that report usage.",
                 "Edge shows \"Your browser is managed by your organization\".",
                 false, false,
@@ -389,7 +389,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-end-task", Catalog.CatExplorer, Risk.Safe,
                 "\"End task\" on taskbar right-click",
-                "TaskbarEndTask=1 in the taskbar developer settings (Windows 11 23H2 and later).",
+                "Adds \"End task\" when you right-click an app on the taskbar (Windows 11 23H2 and later).",
                 "Right-click a frozen game on the taskbar and kill it, no Task Manager needed.",
                 "Nothing. Older builds ignore it.",
                 false, true,
@@ -397,7 +397,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("hover-fast", Catalog.CatExplorer, Risk.Safe,
                 "Faster hover previews",
-                "MouseHoverTime=10 ms (default 400).",
+                "Tooltips and previews show up almost instantly when you hover.",
                 "Taskbar thumbnails and tooltips show up as soon as you point at them.",
                 "Tooltips can pop up when you're just passing over something.",
                 false, true,
@@ -405,7 +405,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("quick-access-quiet", Catalog.CatExplorer, Risk.Safe,
                 "Stop Quick Access listing recent files",
-                "ShowRecent=0 and ShowFrequent=0.",
+                "Quick Access stops showing your recent files and folders.",
                 "Opening Explorer no longer waits on a recent-files scan, which is slow when something in the list is on a sleeping drive or a network share.",
                 "Quick Access only shows pinned folders.",
                 false, true,
@@ -414,7 +414,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("open-to-this-pc", Catalog.CatExplorer, Risk.Safe,
                 "Open Explorer to This PC",
-                "LaunchTo=1.",
+                "File Explorer opens on This PC instead of Home.",
                 "Skips building the Home view. Small thing, but you see your drives straight away.",
                 "Nothing.",
                 false, false,
@@ -422,7 +422,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("show-extensions", Catalog.CatExplorer, Risk.Safe,
                 "Show file extensions",
-                "HideFileExt=0.",
+                "Shows the end of file names, like .exe or .pdf, so you can see what a file really is.",
                 "Not a speed thing, but you'll spot \"invoice.pdf.exe\" for what it is.",
                 "Nothing.",
                 false, false,
@@ -438,7 +438,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("lockscreen-blur-off", Catalog.CatExplorer, Risk.Safe,
                 "No blur on the sign-in screen",
-                "DisableAcrylicBackgroundOnLogon=1 by policy.",
+                "The sign-in screen shows your wallpaper sharp, without the blur.",
                 "The sign-in screen renders without the acrylic blur pass, which you notice on weak iGPUs.",
                 "The sign-in background is sharp instead of blurred.",
                 false, true,
@@ -446,7 +446,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("news-feed-off", Catalog.CatExplorer, Risk.Safe,
                 "Remove News and Interests (Windows 10)",
-                "EnableFeeds=0 by policy and the taskbar feed hidden.",
+                "Removes the weather and news button from the Windows 10 taskbar.",
                 "The weather widget on the Windows 10 taskbar is an Edge WebView that stays resident and refreshes all day.",
                 "No weather/news on the taskbar.",
                 false, true,
@@ -455,7 +455,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("meet-now-off", Catalog.CatExplorer, Risk.Safe,
                 "Remove Meet Now (Windows 10)",
-                "HideSCAMeetNow=1.",
+                "Removes the Meet Now camera button from the Windows 10 taskbar.",
                 "One less tray icon and the Skype hook behind it.",
                 "Nothing.",
                 false, true,
@@ -468,7 +468,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("shutdown-waits", Catalog.CatBoot, Risk.Safe,
                 "Shorter shutdown waits",
-                "WaitToKillServiceTimeout=3000, HungAppTimeout=3000, WaitToKillAppTimeout=5000.",
+                "Windows waits 3-5 seconds, not 20, for stuck apps and services when you shut down.",
                 "By default Windows waits up to 20 seconds for each stuck app or service at shutdown. Healthy ones finish in well under a second, so this only trims the hangs.",
                 "A service that genuinely needs longer than 3 s to save state gets cut off.",
                 false, true,
@@ -478,7 +478,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("auto-end-tasks", Catalog.CatBoot, Risk.Moderate,
                 "Close hung apps at shutdown without asking",
-                "AutoEndTasks=1.",
+                "Stuck apps get closed at shutdown instead of Windows asking you about them.",
                 "No more \"This app is preventing shutdown\" screen.",
                 "An app with unsaved work gets closed instead of asking you. Save first.",
                 false, false,
@@ -486,7 +486,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("lock-screen-off", Catalog.CatBoot, Risk.Safe,
                 "Skip the lock screen",
-                "NoLockScreen=1 by policy.",
+                "Goes straight to the password or PIN box, without the lock screen picture first.",
                 "Boot goes straight to the password box instead of the picture you have to swipe away first.",
                 "No Spotlight image or widgets on the lock screen.",
                 false, false,
@@ -494,7 +494,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("verbose-status", Catalog.CatBoot, Risk.Safe,
                 "Show what Windows is doing at boot and shutdown",
-                "VerboseStatus=1.",
+                "Boot and shutdown show what Windows is doing instead of just \"Please wait\".",
                 "Instead of \"Please wait\" you see which service is holding things up, so you know what to disable.",
                 "More text on the boot screen.",
                 false, false,
@@ -507,7 +507,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("storage-sense-on", Catalog.CatStorage, Risk.Safe,
                 "Turn on Storage Sense",
-                "StoragePolicy 01=1.",
+                "Turns on Storage Sense, which cleans up temp files by itself when space runs low.",
                 "Windows clears temp files and old update leftovers by itself when the disk gets low, so you don't have to remember.",
                 "Nothing. Downloads and the Recycle Bin are only touched if you change that in Settings.",
                 false, true,
@@ -515,7 +515,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ntfs-memory", Catalog.CatStorage, Risk.Moderate,
                 "Give NTFS more cache memory",
-                "NtfsMemoryUsage=2 (same as fsutil behavior set memoryusage 2).",
+                "Gives the file system a bigger memory cache for folder and file info.",
                 "NTFS gets a bigger paged pool for its metadata cache. Helps when you work with huge folders: game installs, node_modules, photo libraries.",
                 "Uses more kernel memory. Not worth it under 16 GB.",
                 true, false,
@@ -566,7 +566,7 @@ namespace VekzyTweaks
 
             Tweak doCache = Catalog.Mk("deb-do-cache", Catalog.CatDebloat, Risk.Safe,
                 "Clear the Delivery Optimization cache",
-                "Delete-DeliveryOptimizationCache -Force.",
+                "Deletes update files Windows kept to share with other PCs.",
                 "Update pieces Windows kept around to share with other PCs. Often several GB.",
                 "Nothing. Windows downloads them again if it needs them.",
                 false, true);
@@ -576,7 +576,7 @@ namespace VekzyTweaks
 
             Tweak bin = Catalog.Mk("deb-recycle-bin", Catalog.CatDebloat, Risk.Moderate,
                 "Empty the Recycle Bin",
-                "Clear-RecycleBin -Force on every drive.",
+                "Empties the Recycle Bin on every drive.",
                 "Deleted files still take up space until the bin is emptied.",
                 "Anything in the bin is gone for good. Irreversible.",
                 false, false);
@@ -602,7 +602,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("upd-no-msrt", Catalog.CatUpdates, Risk.Safe,
                 "Skip the monthly Malicious Software Removal Tool",
-                "DontOfferThroughWUAU=1.",
+                "Windows Update stops installing and running the monthly Malicious Software Removal Tool.",
                 "MRT runs a full scan once a month right after Patch Tuesday. Defender already covers it.",
                 "The MRT scan no longer runs.",
                 false, false,
@@ -615,7 +615,7 @@ namespace VekzyTweaks
         {
             Tweak tsc = Catalog.Mk("x-tsc-enhanced", Catalog.CatExtreme, Risk.Moderate,
                 "Enhanced TSC sync policy",
-                "bcdedit /set tscsyncpolicy enhanced.",
+                "Keeps the CPU cores' clocks tightly in sync. (bcdedit tscsyncpolicy enhanced)",
                 "Makes the kernel keep the CPU timestamp counters tightly in sync across cores, which helps timer-sensitive games on some multi-CCD Ryzen chips.",
                 "Usually no visible change. Revert if you see anything odd.",
                 true, false);
@@ -626,7 +626,7 @@ namespace VekzyTweaks
 
             l.Add(PowerSetting("x-cpu-idle-off", Catalog.CatExtreme, Risk.Aggressive, false,
                 "Disable CPU idle states (plugged in)",
-                "Processor idle disable = 1 on AC.",
+                "The CPU never goes to sleep between tasks when plugged in.",
                 "The CPU never drops into a sleep state, so there is zero wake-up latency. This is a benchmark trick.",
                 "Every core runs at full power all the time. Expect 20-40 W more and loud fans. Desktops only, and turn it off when you're done.",
                 SubCpu, IdleDisable, 1));

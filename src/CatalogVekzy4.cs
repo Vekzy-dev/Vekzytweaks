@@ -43,7 +43,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ram-phone-link-off", Catalog.CatMemory, Risk.Moderate,
                 "Turn off Phone Link",
-                "Phone-PC linking off by policy (EnableMmx = 0).",
+                "Turns off linking your phone to this PC.",
                 "Phone Link keeps a background process and a sync service running from logon, waiting for a phone that most people never connect.",
                 "Phone Link stops working: no texts, calls or photos from your phone on the PC.",
                 false, false,
@@ -51,7 +51,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ram-click-to-do-off", Catalog.CatMemory, Risk.Safe,
                 "Turn off Click to Do",
-                "DisableClickToDo = 1 by policy.",
+                "Turns off Click to Do, the AI that reads what's on your screen.",
                 "Click to Do (Copilot+ PCs) runs an on-screen AI model in the background that analyses what's on your screen.",
                 "No Click to Do. On PCs without an NPU this changes nothing.",
                 false, true,
@@ -59,7 +59,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ram-cloud-search-off", Catalog.CatMemory, Risk.Safe,
                 "Search stays on this PC",
-                "AllowCloudSearch = 0 and DisableSearchBoxSuggestions = 1 by policy.",
+                "Start search only looks on this PC: no web, OneDrive or Outlook results.",
                 "Start search keeps a web-connected search host process warm to fetch OneDrive, Outlook and Bing results as you type. Local-only search is lighter and faster.",
                 "Start no longer shows web, OneDrive or Outlook results. Files, apps and settings on this PC still show.",
                 false, true,
@@ -69,7 +69,7 @@ namespace VekzyTweaks
             // ------------------------------------------------ hypervisor (strong)
             Tweak hv = Catalog.Mk("ram-hypervisor-off", Catalog.CatMemory, Risk.Aggressive,
                 "Don't start the hypervisor at boot (strong)",
-                "bcdedit /set hypervisorlaunchtype off.",
+                "Stops the Windows hypervisor starting at boot. (bcdedit hypervisorlaunchtype off)",
                 "On most Windows 11 PCs a hypervisor starts at boot for Memory Integrity / VBS, WSL2 and the Android subsystem. It reserves memory and puts a layer under every memory access. Off, that memory comes back and games run a little faster.",
                 "WSL2, Docker, Hyper-V, Windows Sandbox and BlueStacks Hyper-V mode stop working. Memory Integrity and VBS go off with it, which lowers security. A few anti-cheats and DRM that need VBS refuse to start. Reboot to take effect; switch off to get it all back.",
                 true, false);
@@ -136,7 +136,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("ram-edge-sleeping-tabs", Catalog.CatMemory, Risk.Safe,
                 "Edge: put unused tabs to sleep",
-                "SleepingTabsEnabled = 1, tabs sleep after 15 minutes unused. Edge sidebar and shopping pop-ups off.",
+                "Edge puts tabs to sleep after 15 minutes unused, and drops the sidebar and shopping pop-ups.",
                 "The browser is the biggest RAM user on most PCs. A sleeping tab gives its memory back and wakes up the moment you click it.",
                 "Edge shows \"Your browser is managed by your organization\" because these are policies. A sleeping tab reloads when you click it.",
                 false, true,
@@ -147,7 +147,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("ram-chrome-memory-saver", Catalog.CatMemory, Risk.Safe,
                 "Chrome and Brave: Memory Saver on, no background mode",
-                "HighEfficiencyModeEnabled = 1 and BackgroundModeEnabled = 0 for Chrome and Brave.",
+                "Chrome and Brave free memory from tabs you aren't using and close fully when you close them.",
                 "Memory Saver frees the memory of tabs you haven't looked at in a while. Background mode keeps Chrome running with all its extensions after you close the last window.",
                 "The browser shows \"Managed by your organization\". Inactive tabs reload when you click them. Chrome apps and extensions don't run while the browser is closed.",
                 false, true,
@@ -199,7 +199,7 @@ namespace VekzyTweaks
                 // Desktops only: a laptop needs the full file to hibernate on a flat battery.
                 Tweak hr = Catalog.Mk("hiberfile-reduced", Catalog.CatPower, Risk.Safe,
                     "Smaller hibernation file, keep Fast Startup",
-                    "powercfg /h /type reduced: hiberfil.sys shrinks to about 20% of RAM.",
+                    "Shrinks the hibernation file to about 20% of your RAM. (powercfg /h /type reduced)",
                     "The full hibernation file is ~40% of your RAM on disk. The reduced one is half that and still gives you Fast Startup's quicker boot. The middle ground between hibernation on and off.",
                     "Full hibernate (the Hibernate menu item) isn't available. Sleep and Fast Startup work.",
                     false, false);
@@ -236,7 +236,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("explorer-full-path", Catalog.CatExplorer, Risk.Safe,
                 "Show the full path in File Explorer",
-                "FullPath = 1 in the Explorer cabinet state.",
+                "File Explorer shows the full folder path at the top.",
                 "You always see exactly which folder you're in, not just its name.",
                 "Nothing.",
                 false, false,

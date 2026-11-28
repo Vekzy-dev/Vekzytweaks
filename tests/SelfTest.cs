@@ -79,6 +79,12 @@ namespace VekzyTweaks.SelfTest
             }
             Check("no two tweaks write the same value", clash.Length == 0, clash);
 
+            // ---- update check compares versions as numbers, not text
+            Check("update check: 3.10.0 is newer than 3.9.1",
+                UpdateCheck.Parse("v3.10.0") > UpdateCheck.Parse("3.9.1") &&
+                UpdateCheck.Parse("v3.3.0") > UpdateCheck.Parse("3.2.0") &&
+                !(UpdateCheck.Parse("v3.2.0") > UpdateCheck.Parse("3.2.0")), "");
+
             // ---- required text on every tweak
             bool complete = true;
             string bad = "";

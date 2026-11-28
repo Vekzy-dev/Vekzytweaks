@@ -22,7 +22,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("deb-componentstore", Catalog.CatDebloat, Risk.Moderate,
                 "Compact the component store",
-                "DISM /StartComponentCleanup /ResetBase.",
+                "Deletes the backups Windows keeps of every old update. (DISM /StartComponentCleanup /ResetBase)",
                 "WinSxS keeps a full backup of every superseded update so patches can be uninstalled. On a two-year-old install that is 4-8 GB of dead weight.",
                 "Installed updates can no longer be uninstalled. Windows Update will not re-offer them. This is irreversible.",
                 false, true));
@@ -38,7 +38,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-superseded", Catalog.CatDebloat, Risk.Safe,
                 "Remove superseded service pack backups",
-                "DISM /SPSuperseded.",
+                "Deletes old service pack backups. (DISM /SPSuperseded)",
                 "Removes the service pack backup files that only exist so a service pack can be rolled back.",
                 "The last service pack cannot be uninstalled.",
                 false, true));
@@ -67,7 +67,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-compactos", Catalog.CatDebloat, Risk.Safe,
                 "Enable Compact OS",
-                "compact /compactos:always.",
+                "Stores Windows' own files compressed to free up disk space. (compact /compactos:always)",
                 "Stores system binaries compressed. Typically 1.5-3 GB on a normal install, more on a small one.",
                 "Small CPU cost on file access. On an SSD this is not measurable; on a slow CPU it can be.",
                 false, true));
@@ -150,7 +150,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-restore-limit", Catalog.CatDebloat, Risk.Safe,
                 "Cap System Restore at 3%",
-                "vssadmin resize shadowstorage to 3% of the drive.",
+                "Limits System Restore to 3% of the drive. Older restore points are dropped first. (vssadmin)",
                 "System Restore defaults to up to 10% of a large drive. On 1 TB that is 100 GB of old snapshots.",
                 "Fewer historical restore points. The most recent ones are kept.",
                 false, true));
@@ -161,7 +161,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-shadow", Catalog.CatDebloat, Risk.Aggressive,
                 "Delete all shadow copies",
-                "vssadmin delete shadows /for=C: /all /quiet.",
+                "Deletes every restore point and every previous version of your files on the system drive.",
                 "Shadow copies can be tens of GB.",
                 "Every previous version of every file is gone. System Restore points are destroyed. Irreversible.",
                 false, false));
@@ -228,7 +228,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-store-cache", Catalog.CatDebloat, Risk.Safe,
                 "Clear the Store cache",
-                "wsreset and the Store local cache folder.",
+                "Resets the Microsoft Store and empties its download cache. (wsreset)",
                 "The Store cache grows to several GB and is never pruned.",
                 "Store re-caches on next open.",
                 false, true));
@@ -259,7 +259,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-old-drivers", Catalog.CatDebloat, Risk.Aggressive,
                 "Remove unused driver packages",
-                "pnputil: deletes third-party driver packages that no device is using.",
+                "Deletes old driver installers that no device uses any more. Drivers in use are always kept. (pnputil)",
                 "Every GPU driver install leaves the previous package in the DriverStore. Three driver generations is 2-4 GB.",
                 "Drivers in use are kept, but a package for a device that is unplugged right now (dock, printer, controller) is deleted and has to be downloaded again. Irreversible.",
                 false, false));

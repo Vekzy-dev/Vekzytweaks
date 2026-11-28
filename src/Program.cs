@@ -33,7 +33,9 @@ namespace VekzyTweaks
                 Crash(e.ExceptionObject as Exception);
             };
 
-            if (!IsAdmin())
+            // Screenshot runs (--snap) are read-only and never change anything, so
+            // they're allowed without admin; everything else needs it.
+            if (!IsAdmin() && Array.IndexOf(args, "--snap") < 0)
             {
                 MessageBox.Show("VekzyTweaks needs administrator rights to change system settings.\n\n" +
                                 "Right-click it and choose \"Run as administrator\".",

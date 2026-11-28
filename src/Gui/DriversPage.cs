@@ -29,6 +29,7 @@ namespace VekzyTweaks.Gui
             _problems.Heading = "Devices with problems";
             _found.Heading = "Drivers available";
             _found.BarColor = Theme.Good;
+            _found.Set("?", "Not checked yet. \"Find drivers\" asks Windows Update; it takes about a minute.", -1);
             foreach (Control c in new Control[] { _gpu, _problems, _found, _list }) Controls.Add(c);
             _list.Empty = "Press \"Find drivers\" to check every device in this PC.";
 
@@ -69,7 +70,7 @@ namespace VekzyTweaks.Gui
                 _gpu.Set("No driver!", "Windows is using its basic display driver, so the GPU isn't being used and the resolution is stuck low. Press \"Find and install all\".", -1);
                 _gpu.BarColor = Theme.Bad;
             }
-            else _gpu.Set(main.Name, "Driver " + main.Version, -1);
+            else _gpu.Set(ShortName(main.Name), main.Name + "\nDriver " + main.Version, -1);
 
             string vendor = "";
             foreach (GpuDriverInfo g in _gpus) if (g.Vendor == "nvidia" || g.Vendor == "amd") vendor = g.Vendor;
@@ -77,6 +78,16 @@ namespace VekzyTweaks.Gui
             _vendor.Tag = vendor;
             _vendor.Visible = Drivers.VendorPage(vendor).Length > 0;
             DoLayout();
+        }
+
+        /// <summary>"NVIDIA GeForce RTX 4060" -> "RTX 4060", so it fits the big number slot.</summary>
+        private static string ShortName(string name)
+        {
+            string s = name;
+            foreach (string junk in new string[] { "(R)", "(TM)", "(tm)", "NVIDIA ", "GeForce ", "AMD ", "Radeon(TM) ", "Intel ", "Graphics" })
+                s = s.Replace(junk, "");
+            s = s.Trim();
+            return s.Length > 0 ? s : name;
         }
 
         private void Search(bool installAll)

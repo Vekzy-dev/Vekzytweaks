@@ -115,7 +115,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("upd-policy", Catalog.CatUpdates, Risk.Moderate,
                 "Block automatic update install",
-                "NoAutoUpdate=1, AUOptions=2, SetDisableUXWUAccess=1.",
+                "Windows Update tells you about updates but never installs them on its own.",
                 "Policy-level block. Survives service restarts and is easier to audit than a disabled service.",
                 "Windows Update UI is hidden. Manual install still possible via a package.",
                 false, false,
@@ -140,7 +140,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("upd-no-drivers", Catalog.CatUpdates, Risk.Safe,
                 "Keep driver updates off Windows Update",
-                "ExcludeWUDriversInQualityUpdate=1.",
+                "Windows Update stops installing drivers by itself. The Drivers page can still get them for you.",
                 "Windows Update pushing a GPU driver mid-session is one of the most common causes of a sudden frame-rate drop.",
                 "Drivers must be installed from the vendor. This is the recommended setting for any tuned machine.",
                 false, true,
@@ -148,7 +148,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("upd-no-restart", Catalog.CatUpdates, Risk.Safe,
                 "No automatic restart after updates",
-                "NoAutoRebootWithLoggedOnUsers=1.",
+                "Windows never restarts by itself for updates while you are signed in.",
                 "Stops the silent reboot that interrupts a game or a render.",
                 "Updates wait for you to reboot.",
                 false, true,
@@ -157,7 +157,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("upd-store-auto", Catalog.CatUpdates, Risk.Safe,
                 "Disable Store auto-updates",
-                "AutoDownload=2 and DisableAutoInstall on the store policy.",
+                "Microsoft Store apps only update when you tell them to.",
                 "Store apps update in the background and can replace a tuned component.",
                 "Apps update only when you open the Store and press update.",
                 false, true,
@@ -222,7 +222,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-power-throttling", Catalog.CatExtreme, Risk.Safe,
                 "Disable power throttling",
-                "PowerThrottlingOff=1.",
+                "Stops Windows slowing down apps it thinks are in the background.",
                 "Windows demotes background processes to low-power cores and lower clocks. This disables that mechanism entirely.",
                 "Background apps run at full speed. Slightly more idle power.",
                 true, true,
@@ -234,7 +234,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-fth", Catalog.CatExtreme, Risk.Safe,
                 "Disable Fault Tolerant Heap",
-                "FTH Enabled=0.",
+                "Turns off the Fault Tolerant Heap, which slows down apps that crashed before to keep them alive.",
                 "FTH silently patches heap corruption in broken apps by slowing every allocation. On a healthy system it is pure overhead.",
                 "An app with a real heap bug now crashes instead of being papered over. That is arguably better.",
                 true, true,
@@ -251,7 +251,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-hpet-off", Catalog.CatExtreme, Risk.Moderate,
                 "Let the OS pick the timer source",
-                "bcdedit /deletevalue useplatformclock - clears a forced HPET override.",
+                "Lets Windows choose its own timer instead of a forced HPET. (bcdedit useplatformclock, disabledynamictick)",
                 "A forced HPET platform clock adds latency to every timed operation. Letting the kernel choose TSC is faster on modern silicon.",
                 "If the board has a broken TSC this can cause audio drift. Revert if so.",
                 true, false));
@@ -274,7 +274,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-msi", Catalog.CatExtreme, Risk.Moderate,
                 "Force MSI interrupts",
-                "Sets MSISupported=1 on every PCI device that exposes the interrupt management key.",
+                "Switches devices that support it to the faster, modern interrupt mode (MSI).",
                 "Line-based interrupts are shared and serialised. Message-signalled interrupts are per-device queues, which removes contention between GPU, NIC and audio.",
                 "A device with a broken MSI implementation can fail to start. Check Device Manager after reboot.",
                 true, false));
@@ -352,7 +352,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-hvci-off", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable Memory Integrity (HVCI)",
-                "HypervisorEnforcedCodeIntegrity Enabled=0.",
+                "Turns off Memory Integrity (Core isolation in Windows Security).",
                 "HVCI runs every kernel page through a second translation layer. Turning it off is one of the larger CPU-side gains available.",
                 "Kernel code integrity is no longer enforced at the hypervisor level. Some anti-cheat and DRM systems check for this.",
                 true, false,
@@ -361,7 +361,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-vbs-off", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable Virtualization Based Security",
-                "EnableVirtualizationBasedSecurity=0, RequirePlatformSecurityFeatures=0.",
+                "Turns off Virtualization Based Security, the security layer that runs under Windows.",
                 "VBS keeps a secure kernel running alongside Windows, which costs a slice of every memory access.",
                 "Credential Guard and VBS-backed security features stop working. Some corporate policies will re-enable it.",
                 true, false,
@@ -371,7 +371,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-spectre", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable CPU vulnerability mitigations",
-                "FeatureSettingsOverride=3, FeatureSettingsOverrideMask=3.",
+                "Turns off the Spectre and Meltdown protections in the CPU.",
                 "The Spectre/Meltdown mitigations add a fence to a large number of kernel transitions. Disabling them is worth 5-30% on affected CPUs.",
                 "The machine becomes vulnerable to speculative execution attacks that require local code execution. This is a real security trade, not a cosmetic one.",
                 true, false,
@@ -380,7 +380,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-ipv6-off", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable IPv6",
-                "DisabledComponents=0xFF on the TCP/IP stack.",
+                "Switches IPv6 off completely. Everything uses IPv4.",
                 "Removes the IPv6 stack, its tunnels, and the dual-stack lookup path that can add a timeout before falling back to IPv4.",
                 "Anything IPv6-only stops working. Some game launchers and Xbox networking need it. Not recommended on a machine that must 'just work'.",
                 true, false,
@@ -388,7 +388,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-llmnr", Catalog.CatExtreme, Risk.Moderate,
                 "Disable LLMNR",
-                "EnableMulticast=0.",
+                "Stops Windows shouting on the local network to find PC names (LLMNR).",
                 "Link-local multicast name resolution broadcasts on every unresolved lookup, which is noise on a busy network.",
                 "Local hostname resolution by name stops working on some networks.",
                 true, true,
@@ -396,7 +396,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-netbios", Catalog.CatExtreme, Risk.Moderate,
                 "Disable NetBIOS over TCP/IP",
-                "NetbiosOptions=2 on every interface.",
+                "Turns off the old NetBIOS name service on every network adapter.",
                 "Removes the legacy name service broadcasts.",
                 "Old LAN file sharing by NetBIOS name stops working. Modern SMB by IP or DNS is unaffected.",
                 true, false));
@@ -433,7 +433,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-defender", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable Defender real-time scanning",
-                "DisableAntiSpyware=1, DisableRealtimeMonitoring=1, plus the WinDefend service.",
+                "Turns off Microsoft Defender's real-time scanning.",
                 "Real-time scanning hooks every file open. On a tuned machine it is a measurable part of every load.",
                 "No antivirus. Tamper Protection must be off in the Security app first or the policy is ignored. This is the single biggest security trade in the app.",
                 true, false,
@@ -466,7 +466,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-uac", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable UAC prompts",
-                "ConsentPromptBehaviorAdmin=0, EnableLUA=1 kept.",
+                "Admin apps start without the \"Do you want to allow...\" prompt. UAC itself stays on.",
                 "UAC is a secure-desktop switch on every elevation. It is not a per-frame cost, but it is a per-action cost.",
                 "No elevation prompts. Apps elevate silently. This lowers the security boundary significantly.",
                 true, false,
@@ -491,7 +491,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-reserved-storage", Catalog.CatExtreme, Risk.Safe,
                 "Disable Reserved Storage",
-                "DISM /Set-ReservedStorageState /State:Disabled.",
+                "Stops Windows keeping about 7 GB of disk space reserved for updates. (DISM reserved storage)",
                 "Windows reserves up to 7 GB for update staging. On a full drive that is dead space.",
                 "Updates need more free space at install time.",
                 false, true));
@@ -507,7 +507,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-widgets", Catalog.CatExtreme, Risk.Safe,
                 "Disable Widgets",
-                "TaskbarDa=0 and the widget policy.",
+                "Removes the Widgets button and panel.",
                 "The widgets board runs a WebView2 host that loads content and holds memory from boot.",
                 "No widgets panel.",
                 false, true,
@@ -516,7 +516,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-teams-chat", Catalog.CatExtreme, Risk.Safe,
                 "Remove Teams chat from taskbar",
-                "TaskbarMn=0 and the chat icon policy.",
+                "Removes the Teams chat button from the taskbar.",
                 "The consumer Teams client runs a background process from boot.",
                 "No chat icon. Teams itself still installs and runs if you open it.",
                 false, true,
@@ -525,7 +525,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-recall", Catalog.CatExtreme, Risk.Safe,
                 "Disable Windows Recall",
-                "DisableAIDataAnalysis=1.",
+                "Stops Recall taking and saving screenshots of everything you do.",
                 "Recall snapshots the screen continuously on Copilot+ hardware and indexes it locally.",
                 "No Recall history. On hardware without the NPU this changes nothing.",
                 false, true,
@@ -534,7 +534,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-search-highlights", Catalog.CatExtreme, Risk.Safe,
                 "Disable Search highlights",
-                "EnableDynamicContentInWSB=0.",
+                "Removes the daily pictures and trending topics from the search box.",
                 "Search highlights pull a web feed into the search box on every open.",
                 "Search box shows no rotating content.",
                 false, true,
@@ -543,7 +543,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-edge-preload", Catalog.CatExtreme, Risk.Moderate,
                 "Disable Edge preload and startup boost",
-                "StartupBoostEnabled=0, BackgroundModeEnabled=0, AllowPrelaunch=0.",
+                "Stops Edge from starting with Windows and staying open in the background.",
                 "Edge keeps a set of processes resident so it opens instantly, whether or not you use it.",
                 "Edge opens slightly slower the first time. Everything else is unaffected.",
                 false, true,
@@ -563,7 +563,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-longpaths", Catalog.CatExtreme, Risk.Safe,
                 "Enable long path support",
-                "LongPathsEnabled=1.",
+                "Lets apps use file paths longer than 260 characters.",
                 "Removes the 260-character path limit, which is a real source of failed builds and failed installs.",
                 "Very old apps that assume MAX_PATH can misbehave. Rare.",
                 false, true,
@@ -571,7 +571,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-doh", Catalog.CatExtreme, Risk.Safe,
                 "Enable DNS over HTTPS",
-                "EnableAutoDoh=2 on the resolver.",
+                "Encrypts your DNS lookups when your DNS server supports it.",
                 "Encrypts DNS lookups to a DoH-capable resolver, which also removes plaintext lookup interception.",
                 "Needs a DoH-capable DNS server. Pair with the Cloudflare DNS tweak.",
                 false, true,
@@ -579,7 +579,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-modern-standby", Catalog.CatExtreme, Risk.Aggressive,
                 "Disable Modern Standby",
-                "PlatformAoAcOverride=0.",
+                "Uses classic sleep instead of Modern Standby, on PCs that support it.",
                 "Modern Standby keeps the machine in a low-power connected state instead of sleeping. It drains battery and delays wake.",
                 "Sleep behaves like classic S3 on hardware that supports it. Some laptops ignore this entirely.",
                 true, false,
@@ -587,7 +587,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-autoplay", Catalog.CatExtreme, Risk.Safe,
                 "Disable AutoPlay",
-                "NoDriveTypeAutoRun=0xFF.",
+                "Stops the pop-up asking what to do every time you plug in a USB stick or disc.",
                 "Stops the shell from scanning and prompting on every removable device attach.",
                 "No AutoPlay prompts. Open the drive manually.",
                 false, true,
@@ -649,7 +649,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-remote-assist", Catalog.CatExtreme, Risk.Safe,
                 "Disable Remote Assistance",
-                "fAllowToGetHelp=0.",
+                "Turns off Remote Assistance invitations.",
                 "Stops the help session listener and its DCOM surface.",
                 "Remote Assistance invitations stop working. Quick Assist is a separate app and still works.",
                 false, true,
@@ -657,7 +657,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("x-rdp-host", Catalog.CatExtreme, Risk.Moderate,
                 "Disable Remote Desktop host",
-                "fDenyTSConnections=1.",
+                "Nobody can connect to this PC with Remote Desktop.",
                 "The RDP listener is a network service that runs from boot.",
                 "You cannot RDP into this machine. RDP client out is unaffected.",
                 false, true,

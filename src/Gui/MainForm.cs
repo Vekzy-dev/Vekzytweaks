@@ -18,7 +18,7 @@ namespace VekzyTweaks.Gui
     /// </summary>
     internal sealed class MainForm : Form
     {
-        public const string Version = "3.2.0";
+        public const string Version = "3.3.0";
 
         public readonly List<Tweak> Catalog;
         private readonly Dictionary<string, Tweak> _byId = new Dictionary<string, Tweak>(StringComparer.OrdinalIgnoreCase);
@@ -131,6 +131,22 @@ namespace VekzyTweaks.Gui
             // Started here rather than in the constructor: results are posted back
             // to the window, and before it has a handle they'd be dropped.
             ScanAll();
+
+            if (!State.ReadOnly && State.GetBool("ui.updatecheck", true))
+            {
+                string newer = null;
+                Read(delegate { newer = UpdateCheck.NewerThan(Version); }, delegate
+                {
+                    if (newer == null) return;
+                    Toast.Show(this, "Update available: " + newer,
+                        "You're on v" + Version + ". Click here to open the download page.", Theme.Good,
+                        delegate
+                        {
+                            try { System.Diagnostics.Process.Start(UpdateCheck.ReleasesPage); }
+                            catch (Exception ex) { Logger.Warn("open releases page: " + ex.Message); }
+                        });
+                });
+            }
         }
 
         /// <summary>

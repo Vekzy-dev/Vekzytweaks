@@ -67,6 +67,8 @@ namespace VekzyTweaks
                 if (!byId.TryGetValue(ConflictPairs[i, 0], out a) || !byId.TryGetValue(ConflictPairs[i, 1], out b)) continue;
                 a.Conflicts.Add(b.Id);
                 b.Conflicts.Add(a.Id);
+                a.ConflictNames.Add(b.Name);
+                b.ConflictNames.Add(a.Name);
             }
 
             // Full send used to switch on "Disable hibernation" and "Enable Fast
@@ -175,7 +177,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("smb1-off", Catalog.CatNetwork, Risk.Safe,
                 "Make sure SMBv1 is off",
-                "SMB1=0 on the file sharing server.",
+                "Makes sure the old, insecure SMBv1 file sharing protocol is off.",
                 "SMBv1 is the protocol WannaCry spread through. Modern Windows ships with it off, this makes sure nothing turned it back on.",
                 "Very old NAS boxes and Windows XP machines can't reach your shares.",
                 false, true,
@@ -183,7 +185,7 @@ namespace VekzyTweaks
 
             l.Add(NicProperty("nic-wol-off", Risk.Safe, false,
                 "Disable Wake-on-LAN",
-                "*WakeOnMagicPacket=0 and *WakeOnPattern=0 on every physical adapter.",
+                "The network card can't wake the PC from sleep any more.",
                 "Network traffic can't wake your PC at 3 am any more. Also stops the \"why is my PC on\" mystery.",
                 "You can't wake the PC remotely over the network.",
                 "*WakeOnMagicPacket|*WakeOnPattern", "0"));
@@ -214,7 +216,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("start-recommended-off", Catalog.CatPrivacy, Risk.Safe,
                 "No tips and app ads in Start",
-                "Start_IrisRecommendations=0.",
+                "Removes tips and app ads from the Start menu.",
                 "The Recommended section stops pushing tips and apps you didn't install.",
                 "Nothing. Your recent files still show if you want them.",
                 false, true,
@@ -222,7 +224,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("start-account-nags-off", Catalog.CatPrivacy, Risk.Safe,
                 "No account nags in Start",
-                "Start_AccountNotifications=0.",
+                "Removes the \"back up your PC\" and \"sign in\" nags from Start.",
                 "Removes the \"back up your PC\" and \"sign in to Microsoft\" badges on your profile picture.",
                 "Nothing.",
                 false, true,
@@ -230,7 +232,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("scoobe-off", Catalog.CatPrivacy, Risk.Safe,
                 "No \"Let's finish setting up\" screen",
-                "ScoobeSystemSettingEnabled=0.",
+                "Stops the full-screen \"Let's finish setting up your device\" page after updates.",
                 "Stops the full-screen setup nag that shows up after updates and pushes OneDrive, Microsoft 365 and Game Pass.",
                 "Nothing.",
                 false, true,
@@ -238,7 +240,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("typing-insights-off", Catalog.CatPrivacy, Risk.Safe,
                 "Disable typing insights",
-                "InsightsEnabled=0.",
+                "Turns off typing insights (stats about your typing and autocorrect).",
                 "Windows stops counting your keystrokes and autocorrections to show you stats.",
                 "The typing insights page in Settings goes empty.",
                 false, true,
@@ -247,7 +249,7 @@ namespace VekzyTweaks
             const string env = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
             l.Add(Catalog.Mk("dev-telemetry-off", Catalog.CatPrivacy, Risk.Safe,
                 "Opt out of PowerShell and .NET telemetry",
-                "POWERSHELL_TELEMETRY_OPTOUT=1 and DOTNET_CLI_TELEMETRY_OPTOUT=1 as system variables.",
+                "Stops PowerShell and .NET developer tools sending usage data.",
                 "Every pwsh and dotnet launch otherwise phones home. Matters if you code.",
                 "Nothing. Takes effect in newly opened terminals after you sign out and back in.",
                 false, true,
@@ -269,7 +271,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("net-thumbnails-off", Catalog.CatExplorer, Risk.Safe,
                 "No thumbnails on network folders",
-                "DisableThumbnailsOnNetworkFolders=1.",
+                "Network folders show icons instead of thumbnails, so they open faster.",
                 "Opening a NAS folder full of videos no longer pulls every file over the network to draw a preview.",
                 "Network folders show icons instead of previews.",
                 false, true,
@@ -277,7 +279,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("no-net-crawling", Catalog.CatExplorer, Risk.Safe,
                 "Don't scan the network for printers and shares",
-                "NoNetCrawling=1.",
+                "Explorer stops searching your network for shared printers and folders by itself.",
                 "Explorer stops hunting your network for shared folders and printers to add by itself.",
                 "Shared printers aren't added automatically. Add them by hand once.",
                 false, true,
@@ -285,7 +287,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("aero-shake-off", Catalog.CatExplorer, Risk.Safe,
                 "Disable Aero Shake",
-                "DisallowShaking=1.",
+                "Shaking a window no longer minimises all the others.",
                 "Shaking a window while you drag it no longer minimises everything else. Easy to trigger by accident in games and with a big mouse swipe.",
                 "The shake-to-minimise gesture.",
                 false, false,
@@ -293,7 +295,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("snap-flyout-off", Catalog.CatExplorer, Risk.Safe,
                 "No snap layout pop-up on the maximise button",
-                "EnableSnapAssistFlyout=0.",
+                "Hovering the maximise button no longer pops up the snap layouts menu.",
                 "The layout grid stops popping up whenever your cursor rests on the maximise button.",
                 "Win+Z still opens it.",
                 false, false,
@@ -301,7 +303,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskbar-left", Catalog.CatExplorer, Risk.Safe,
                 "Taskbar icons on the left (Windows 11)",
-                "TaskbarAl=0.",
+                "Moves the Windows 11 taskbar icons and Start button to the left.",
                 "Start where it used to be. Pure preference.",
                 "Nothing.",
                 false, false,
@@ -309,7 +311,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("taskview-button-off", Catalog.CatExplorer, Risk.Safe,
                 "Hide the Task View button",
-                "ShowTaskViewButton=0.",
+                "Removes the Task View button from the taskbar.",
                 "More taskbar room. Win+Tab still works.",
                 "The button only.",
                 false, false,
@@ -317,7 +319,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("search-icon-only", Catalog.CatExplorer, Risk.Safe,
                 "Search as an icon, not a box",
-                "SearchboxTaskbarMode=1.",
+                "Shows search as a small icon instead of a wide box on the taskbar.",
                 "The wide search box shrinks to an icon and frees taskbar space. Pressing Win and typing still searches.",
                 "Nothing.",
                 false, false,
@@ -325,7 +327,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("dark-mode", Catalog.CatExplorer, Risk.Safe,
                 "Dark mode everywhere",
-                "AppsUseLightTheme=0 and SystemUsesLightTheme=0.",
+                "Puts Windows and your apps in dark mode.",
                 "Easier on the eyes at night, and it matches this app.",
                 "Nothing. Switch back any time.",
                 false, false,
@@ -334,7 +336,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("show-hidden-files", Catalog.CatExplorer, Risk.Safe,
                 "Show hidden files",
-                "Hidden=1.",
+                "Shows hidden files and folders in File Explorer.",
                 "You can see AppData and other hidden folders without digging through options.",
                 "Hidden system clutter shows up, slightly faded.",
                 false, false,
@@ -347,7 +349,7 @@ namespace VekzyTweaks
         {
             Tweak trim = Catalog.Mk("trim-on", Catalog.CatStorage, Risk.Safe,
                 "Make sure SSD TRIM is on",
-                "fsutil behavior set DisableDeleteNotify 0.",
+                "Makes sure Windows tells your SSD about deleted files (TRIM), which keeps it fast. (fsutil)",
                 "TRIM tells the SSD which blocks are free so writes stay fast. Some cloning tools and old guides turn it off, and an SSD without TRIM slowly gets slower.",
                 "Nothing. Spinning hard drives just ignore it.",
                 false, true);
@@ -426,7 +428,7 @@ namespace VekzyTweaks
         {
             l.Add(Catalog.Mk("device-metadata-off", Catalog.CatUpdates, Risk.Safe,
                 "Don't download device apps and icons",
-                "PreventDeviceMetadataFromNetwork=1.",
+                "Windows stops downloading manufacturer apps and pictures when you plug in a device.",
                 "Plugging in a mouse or headset no longer pulls the manufacturer's companion app in the background.",
                 "Devices show generic icons in Settings. Drivers still install.",
                 false, true,

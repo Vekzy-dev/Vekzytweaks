@@ -32,6 +32,7 @@ echo.
     "%ROOT%\src\CatalogVekzy2.cs" ^
     "%ROOT%\src\CatalogVekzy3.cs" ^
     "%ROOT%\src\CatalogVekzy4.cs" ^
+    "%ROOT%\src\UpdateCheck.cs" ^
     "%ROOT%\src\Display.cs" ^
     "%ROOT%\src\Baseline.cs" ^
     "%ROOT%\src\Storage.cs" ^

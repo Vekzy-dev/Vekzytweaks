@@ -188,12 +188,13 @@ namespace VekzyTweaks.Gui
             if (_t.LowersSecurity)
                 y = Section(g, "SECURITY", "This switches off protection. Never included in bulk runs unless you ask.", Theme.Bad, x, y, w);
             if (_t.Conflicts.Count > 0)
-                y = Section(g, "DOESN'T MIX WITH", string.Join(", ", _t.Conflicts.ToArray()), Theme.AccentSoft, x, y, w);
+                y = Section(g, "DOESN'T MIX WITH", string.Join(", ", (_t.ConflictNames.Count > 0 ? _t.ConflictNames : _t.Conflicts).ToArray()), Theme.AccentSoft, x, y, w);
 
             if (_t.Ops.Count > 0 && y < Height - Theme.D(60))
             {
                 StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < _t.Ops.Count && i < Theme.D(8); i++)
+                const int shown = 8;   // a count, not a size: don't DPI-scale it
+                for (int i = 0; i < _t.Ops.Count && i < shown; i++)
                 {
                     RegOp o = _t.Ops[i];
                     string val = o.Kind == OpKind.Dword ? o.Dword.ToString() :
@@ -202,7 +203,7 @@ namespace VekzyTweaks.Gui
                     sb.Append(o.Hive).Append('\\').Append(o.Path).Append("\n  ")
                       .Append(o.Name.Length == 0 ? "(Default)" : o.Name).Append(" = ").Append(val).Append('\n');
                 }
-                if (_t.Ops.Count > Theme.D(8)) sb.Append("... and " + (_t.Ops.Count - Theme.D(8)) + " more\n");
+                if (_t.Ops.Count > shown) sb.Append("... and " + (_t.Ops.Count - shown) + " more\n");
                 TextRenderer.DrawText(g, "REGISTRY", Theme.Tiny, new Point(x, y), Theme.TextFaint);
                 y += Theme.D(18);
                 TextRenderer.DrawText(g, sb.ToString(), Theme.Mono, new Rectangle(x, y, w, Height - y - Theme.D(10)), Theme.TextDim,

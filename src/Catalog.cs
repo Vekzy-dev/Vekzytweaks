@@ -112,12 +112,16 @@ namespace VekzyTweaks
         /// </summary>
         internal static string PageFileSpec
         {
+            get { return SystemDrive + @"\pagefile.sys 4096 " + PageFileMaxGb * 1024; }
+        }
+
+        private static int PageFileMaxGb
+        {
             get
             {
                 double gb = 0;
                 try { gb = Memory.Read().InstalledGb; } catch { }
-                int max = gb > 0 && gb <= 16.5 ? 16384 : 8192;
-                return SystemDrive + @"\pagefile.sys 4096 " + max;
+                return gb > 0 && gb <= 16.5 ? 16 : 8;
             }
         }
 
@@ -439,7 +443,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("win32-priority", CatLatency, Risk.Moderate,
                 "Foreground priority split",
-                "Win32PrioritySeparation = 38: short, fixed-length quanta favouring the foreground thread.",
+                "Gives the game or app you are using longer, steadier slices of CPU time than background programs.",
                 "Background threads get fewer slices, the foreground process gets longer uninterrupted runs.",
                 "Background file copies and renders take slightly longer.",
                 true, true,
@@ -493,7 +497,7 @@ namespace VekzyTweaks
         {
             l.Add(Mk("nagle-off", CatNetwork, Risk.Safe,
                 "Disable Nagle's algorithm",
-                "Sets TcpAckFrequency=1 and TCPNoDelay=1 on every IPv4 interface.",
+                "Sends small network packets right away instead of waiting to bundle them, on every network adapter.",
                 "Nagle batches small packets up to 200 ms waiting for an ACK. In games and voice that is pure added latency.",
                 "Slightly more packets on the wire. No user-visible downside on a normal connection.",
                 true, true));
@@ -839,7 +843,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("prefetch-off", CatMemory, Risk.Moderate,
                 "Disable prefetch",
-                "EnablePrefetcher=0, EnableSuperfetch=0.",
+                "Stops Windows preloading apps it thinks you will open into memory.",
                 "Windows scales the prefetch cache with installed RAM. On 32 GB it caches aggressively. This removes that.",
                 "Slightly slower cold starts on spinning disks.",
                 true, true,
@@ -847,8 +851,8 @@ namespace VekzyTweaks
                 RegOp.D("HKLM", PPrefetch, "EnableSuperfetch", 0)));
 
             l.Add(Mk("pagefile-fixed", CatMemory, Risk.Moderate,
-                "Fixed pagefile (4-8 GB)",
-                "Pins the pagefile to a fixed 4096-8192 MB on the system drive instead of letting Windows size it to RAM.",
+                "Fixed pagefile (4-" + PageFileMaxGb + " GB)",
+                "Keeps the pagefile between 4 and " + PageFileMaxGb + " GB on the Windows drive, instead of letting Windows size it to your RAM.",
                 "Windows sets the pagefile to roughly RAM size. On 32 GB that is a 32 GB file and a 32 GB commit ceiling it plans around.",
                 "A machine that genuinely exhausts 4 GB of commit will get out-of-memory warnings. Watch it if you run VMs.",
                 true, true,
@@ -856,7 +860,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("large-cache-off", CatMemory, Risk.Safe,
                 "Disable large system cache",
-                "LargeSystemCache=0 and ClearPageFileAtShutdown=0.",
+                "Keeps the file cache from swallowing RAM, and skips wiping the pagefile at every shutdown.",
                 "Stops the file cache from growing to fill RAM and stops the slow shutdown pagefile wipe.",
                 "Nothing user-facing.",
                 true, true,
@@ -864,8 +868,8 @@ namespace VekzyTweaks
                 RegOp.D("HKLM", PMm, "ClearPageFileAtShutdown", 0)));
 
             l.Add(Mk("memory-8gb", CatMemory, Risk.Moderate,
-                "8 GB memory profile (RAM lie)",
-                "Applies the value set Windows would pick on an 8 GB machine: prefetch off, SysMain off, fixed pagefile, no hiberfil (desktops only, laptops keep it), small system cache. Physical RAM reporting is untouched.",
+                "8 GB memory profile",
+                "Makes Windows manage memory like it would on an 8 GB PC: no preloading, SysMain off, fixed pagefile, small file cache, and no hibernation file on desktops (laptops keep it). Task Manager still shows your real RAM.",
                 "Windows sizes its caches from installed RAM. On 32-64 GB it will happily hold 8-12 GB in standby. This makes every RAM-derived knob behave like an 8 GB box while Task Manager and every app still see the real amount.",
                 "Standby cache shrinks, so returning to a closed app is slower. Nothing reports a wrong number.",
                 true, true));
@@ -909,7 +913,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("trim-worksets", CatMemory, Risk.Safe,
                 "Trim idle working sets",
-                "Drops the resident page set of every trimmable process back to disk or the standby list.",
+                "Asks every running app to give back memory it is holding but not using right now.",
                 "This is the action that actually lowers the 'In use' number in Task Manager without killing anything.",
                 "The next access to a trimmed page faults it back in. One-off cost, nothing persistent.",
                 false, false));
@@ -1014,7 +1018,7 @@ namespace VekzyTweaks
         {
             l.Add(Mk("telemetry-policy", CatPrivacy, Risk.Safe,
                 "Telemetry to Security only",
-                "AllowTelemetry=0 and blocks the consumer telemetry policy.",
+                "Sends Microsoft the minimum diagnostic data Windows allows.",
                 "Stops the background upload and the diagnostic ETW sessions that ride along with it.",
                 "Nothing user-facing. Windows Update still works.",
                 false, true,
@@ -1056,7 +1060,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("consumer-features", CatPrivacy, Risk.Safe,
                 "Block consumer feature pushes",
-                "DisableWindowsConsumerFeatures=1 and DisableCloudOptimizedContent=1.",
+                "Stops Windows installing promoted apps and pushing \"suggested\" content onto your PC.",
                 "Stops Microsoft from pushing new apps and 'features' into an installed system.",
                 "No new Spotlight or suggested content.",
                 false, true,
@@ -1103,7 +1107,7 @@ namespace VekzyTweaks
         {
             l.Add(Mk("visual-fx", CatVisual, Risk.Safe,
                 "Visual effects to best performance",
-                "VisualFXSetting=2 with font smoothing retained.",
+                "Switches off window animations and shadows, but keeps text smooth.",
                 "Kills window shadows, fade animations and the DWM effects that composite every frame.",
                 "UI looks flat. Fonts stay smooth.",
                 false, true,
@@ -1121,7 +1125,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("taskbar-anim", CatVisual, Risk.Safe,
                 "Disable taskbar animations",
-                "TaskbarAnimations=0, ListviewAlphaSelect=0, ListviewShadow=0.",
+                "Turns off taskbar animations and the see-through selection box in folders.",
                 "Removes the per-frame animation work from Explorer.",
                 "Taskbar changes are instant instead of animated.",
                 false, true,
@@ -1131,7 +1135,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("menu-delay", CatVisual, Risk.Safe,
                 "Menu show delay to zero",
-                "MenuShowDelay=0, DragFullWindows=0, MinAnimate=0.",
+                "Menus open instantly and windows minimise without an animation.",
                 "Removes the artificial 400 ms wait before menus open.",
                 "Menus appear instantly.",
                 false, true,
@@ -1141,7 +1145,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("aeropeek", CatVisual, Risk.Safe,
                 "Disable Aero Peek",
-                "EnableAeroPeek=0.",
+                "Turns off the \"peek at desktop\" preview when you hover the taskbar corner.",
                 "Stops the compositor from rendering a live thumbnail of every window on hover.",
                 "Taskbar hover shows a label instead of a preview.",
                 false, true,
@@ -1150,7 +1154,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("background-apps", CatVisual, Risk.Moderate,
                 "Disable background apps",
-                "GlobalUserDisabled=1 and BackgroundAppGlobalToggle=0.",
+                "Stops Store apps from running in the background when you are not using them.",
                 "Stops store apps from running and polling while not in focus.",
                 "Store apps stop receiving background updates and notifications until opened.",
                 false, true,
@@ -1164,7 +1168,7 @@ namespace VekzyTweaks
         {
             l.Add(Mk("fast-startup", CatBoot, Risk.Moderate,
                 "Enable Fast Startup",
-                "HiberbootEnabled=1.",
+                "Turns on Fast Startup, so shutting down saves a small snapshot that makes the next boot quicker.",
                 "Boot uses a partial hibernation image, cutting cold boot time substantially on SATA systems.",
                 "A shutdown is not a true shutdown - the kernel session is reused. If a driver misbehaves, use Restart instead.",
                 false, true,
@@ -1172,7 +1176,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("startup-delay", CatBoot, Risk.Safe,
                 "Remove startup app delay",
-                "StartupDelayInMSec=0.",
+                "Starts your startup apps right away instead of waiting about 10 seconds after sign-in.",
                 "Windows deliberately waits 10 seconds before launching startup entries. That wait is pure dead time.",
                 "Nothing. Startup apps simply launch sooner.",
                 false, true,
@@ -1180,7 +1184,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("boot-timeout", CatBoot, Risk.Safe,
                 "Boot menu timeout to 3 s",
-                "bcdedit /timeout 3.",
+                "The boot menu waits 3 seconds instead of 30 when you have more than one system. (bcdedit /timeout 3)",
                 "The boot manager waits 30 seconds by default when a menu exists.",
                 "The boot menu disappears faster. Press F8 earlier if you need it.",
                 false, true));
@@ -1196,7 +1200,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("no-boot-gui", CatBoot, Risk.Moderate,
                 "Skip the boot logo animation",
-                "bcdedit /set bootux disabled.",
+                "Boots without the spinning logo animation. (bcdedit bootux disabled)",
                 "The animated logo delays the handoff to the session manager.",
                 "You see a plain progress bar instead of the logo.",
                 false, false));
@@ -1217,7 +1221,7 @@ namespace VekzyTweaks
         {
             l.Add(Mk("ntfs-lastaccess", CatStorage, Risk.Safe,
                 "Disable last-access timestamps",
-                "NtfsDisableLastAccessUpdate=1 plus fsutil disablelastaccess.",
+                "Stops Windows writing a \"last opened\" time every time a file is read.",
                 "Every file read currently writes a timestamp. On an SSD that is a write amplification tax with no benefit.",
                 "Backup and sync tools that rely on last-access time behave differently. Last-write time is unaffected.",
                 false, true,
@@ -1234,7 +1238,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("ntfs-8dot3", CatStorage, Risk.Moderate,
                 "Disable 8.3 short names",
-                "NtfsDisable8dot3NameCreation=1 plus fsutil.",
+                "Stops Windows creating an old-style short name (like PROGRA~1) for every new file.",
                 "Stops NTFS from generating a second name for every file created.",
                 "Very old 16-bit installers that require short paths may fail.",
                 false, true,
@@ -1251,7 +1255,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("trim-ssd", CatStorage, Risk.Safe,
                 "Retrim the system drive",
-                "Runs optimize with the TRIM pass on C:.",
+                "Tells your SSD which space is free so it stays fast. (defrag /O /U on the Windows drive)",
                 "Restores the free-block map the SSD controller uses. Degraded TRIM shows as write stalls.",
                 "Nothing. Safe to run any time.",
                 false, true));
