@@ -79,6 +79,30 @@ namespace VekzyTweaks.SelfTest
             }
             Check("no two tweaks write the same value", clash.Length == 0, clash);
 
+            // ---- share codes survive a round trip, even inside a chat message
+            List<string> allIds = new List<string>();
+            foreach (Tweak t in catalog) allIds.Add(t.Id);
+            string code = ShareCode.Encode(allIds);
+            int unknownIds;
+            List<string> decoded = ShareCode.Decode("here's my setup: " + code + " enjoy", allIds, out unknownIds);
+            bool same = decoded != null && decoded.Count == allIds.Count && unknownIds == 0;
+            for (int i = 0; same && i < decoded.Count; i++) same = decoded[i] == allIds[i];
+            Check("share code round trip (" + allIds.Count + " tweaks in " + code.Length + " chars)", same, "");
+            Check("share code with every tweak fits a Discord message", code.Length <= 2000, code.Length + " chars");
+
+            Dictionary<uint, string> prints = new Dictionary<uint, string>();
+            string twin = "";
+            foreach (string id in allIds)
+            {
+                uint p = ShareCode.Fingerprint(id);
+                if (prints.ContainsKey(p)) twin += prints[p] + " / " + id + "  ";
+                prints[p] = id;
+            }
+            Check("no two tweaks share a share-code fingerprint", twin.Length == 0, twin);
+            Check("share code rejects junk",
+                ShareCode.Decode("VKZ2:not-a-real-code!!", allIds, out unknownIds) == null &&
+                ShareCode.Decode("hello", allIds, out unknownIds) == null, "");
+
             // ---- update check compares versions as numbers, not text
             Check("update check: 3.10.0 is newer than 3.9.1",
                 UpdateCheck.Parse("v3.10.0") > UpdateCheck.Parse("3.9.1") &&

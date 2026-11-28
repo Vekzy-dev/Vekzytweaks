@@ -114,7 +114,7 @@ namespace VekzyTweaks.Gui
         private readonly PresetCard _safe, _picks, _gamer, _all;
         private readonly SwitchList _list = new SwitchList();
         private readonly SearchBox _search = new SearchBox("Search to narrow the list...");
-        private readonly FlatButton _tickPicks, _tickSafe, _tickNone, _tickAll, _save, _load, _undo, _run;
+        private readonly FlatButton _tickPicks, _tickSafe, _tickNone, _tickAll, _save, _load, _copyCode, _pasteCode, _undo, _run;
         private readonly HashSet<string> _ticked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool _filled;
 
@@ -157,6 +157,8 @@ namespace VekzyTweaks.Gui
             _tickNone = Small("Clear", delegate { _ticked.Clear(); Fill(true); Persist(); });
             _save = Small("Save list...", delegate { SaveSelection(); });
             _load = Small("Load list...", delegate { LoadSelection(); });
+            _copyCode = Small("Copy share code", delegate { CopyCode(); });
+            _pasteCode = Small("Paste share code", delegate { PasteCode(); });
             _undo = Button("Undo ticked", false, delegate { UndoTicked(); });
             _run = Button("Run ticked (0)", true, delegate { RunTicked(); });
             _undo.Height = _run.Height = Theme.D(30);
@@ -400,6 +402,69 @@ namespace VekzyTweaks.Gui
             }
         }
 
+        // ------------------------------------------------------------ share codes
+
+        private void CopyCode()
+        {
+            List<Tweak> list = Ticked();
+            if (list.Count == 0) { Dialog.Tell(this, "Share code", "Tick some tweaks first, then copy the code for them."); return; }
+            List<string> ids = new List<string>();
+            foreach (Tweak t in list) ids.Add(t.Id);
+            string code = ShareCode.Encode(ids);
+            try { Clipboard.SetText(code); }
+            catch (Exception ex) { Dialog.Tell(this, "Share code", "Couldn't reach the clipboard: " + ex.Message); return; }
+            Toast.Good(Main, "Share code copied", list.Count + " tweaks. Paste it anywhere; your friend uses \"Paste share code\".");
+        }
+
+        private void PasteCode()
+        {
+            string text = "";
+            try { text = Clipboard.GetText(); } catch { }
+            List<string> known = new List<string>();
+            foreach (Tweak t in Main.Catalog) known.Add(t.Id);
+            int unknown;
+            List<string> ids = ShareCode.Decode(text, known, out unknown);
+            if (ids == null)
+            {
+                Dialog.Tell(this, "Paste share code", "Copy a VekzyTweaks share code first (it starts with VKZ2:), then press this again.");
+                return;
+            }
+
+            List<Tweak> found = new List<Tweak>();
+            foreach (string id in ids)
+            {
+                Tweak t = Main.Find(id);
+                if (t != null) found.Add(t); else unknown++;
+            }
+            if (found.Count == 0)
+            {
+                Dialog.Tell(this, "Paste share code", "None of the tweaks in that code exist in this version. Check the code was copied completely.");
+                return;
+            }
+
+            // A code from someone else might include things you'd never pick
+            // yourself. Spell those out before anything gets ticked.
+            List<string> warn = new List<string>();
+            foreach (Tweak t in found)
+            {
+                if (t.LowersSecurity) warn.Add(t.Name + "  (switches off security)");
+                else if (t.Irreversible) warn.Add(t.Name + "  (permanent)");
+                else if (t.Risk == Risk.Aggressive) warn.Add(t.Name + "  (aggressive)");
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.Append("This code ticks ").Append(found.Count).Append(" tweaks. Nothing runs until you press Run ticked.");
+            if (unknown > 0) sb.Append("\n\n").Append(unknown).Append(" aren't available on this PC or this version and are skipped.");
+            if (warn.Count > 0) sb.Append("\n\nLook at these first, they have a real cost:\n   - ").Append(string.Join("\n   - ", warn.ToArray()));
+            if (!Dialog.Ask(this, "Paste share code", sb.ToString(), "Tick them", "Cancel", warn.Count > 0)) return;
+
+            _ticked.Clear();
+            foreach (Tweak t in found) _ticked.Add(t.Id);
+            Persist();
+            Fill(false);
+            Main.SetStatus("Ticked " + found.Count + " tweaks from a share code.");
+        }
+
         // ---------------------------------------------------------------- layout
 
         protected override void DoLayout()
@@ -420,8 +485,10 @@ namespace VekzyTweaks.Gui
 
             y += Theme.D(38);
             int x = 0;
-            foreach (FlatButton b in new FlatButton[] { _tickPicks, _tickSafe, _tickAll, _tickNone, _save, _load })
+            foreach (FlatButton b in new FlatButton[] { _tickPicks, _tickSafe, _tickAll, _tickNone, _save, _load, _copyCode, _pasteCode })
             {
+                // wrap onto a second line on narrow windows instead of running off the edge
+                if (x > 0 && x + b.Width > Width) { x = 0; y += Theme.D(36); }
                 b.Location = new Point(x, y);
                 x += b.Width + Theme.D(6);
             }

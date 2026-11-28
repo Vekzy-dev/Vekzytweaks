@@ -35,7 +35,7 @@ No installer, no runtime to download. It's one small exe and it runs on any Wind
 | Feature | Description |
 |---|---|
 | Optimize now | A tuning score shows how many recommended tweaks are on. One button turns on the rest. |
-| Run tweaks | Presets (Safe only, Recommended, Gamer max, Everything), or tick exactly the tweaks you want. Save your list as a `.vekzy` file and load it on another PC. |
+| Run tweaks | Presets (Safe only, Recommended, Gamer max, Everything), or tick exactly the tweaks you want. Save your list as a `.vekzy` file, or copy a **share code** (`VKZ2:...`) and paste it in Discord; your friend pastes it back in to tick the same tweaks. Codes never run anything on their own. |
 | All tweaks | ~295 tweaks across 16 categories: Gaming, Latency, Network, Power, Memory, Services, Privacy, Visual, Explorer, Taskbar, Boot, Storage, Updates, Extreme, Debloat. Every one says what it changes, why it helps and what you give up. |
 | Undo anything | Every tweak saves the original value before writing, so switching it off puts it back exactly. Plus *Undo everything* and automatic restore points. |
 | Max refresh rate | Puts every monitor on its highest Hz. A lot of 144 Hz screens are quietly running at 60. |
@@ -47,6 +47,7 @@ No installer, no runtime to download. It's one small exe and it runs on any Wind
 | Boot time | Windows' own boot timings and the apps that slowed it down. |
 | Since you started | Real before/after counts of background services, startup apps and processes. No fake "boost %". |
 | Appearance | Accent colours (or any colour), backgrounds, fonts, corner styles, interface size, live preview. |
+| Update check | Tells you when a new version is out, with a link to the download. One anonymous request to GitHub at startup, nothing about your PC. |
 
 <div align="center">
 <img src="assets/screenshot-tweaks.png" alt="All tweaks page" width="420">
@@ -82,7 +83,9 @@ Most of these settings live in parts of Windows that only an administrator can c
 
 ### Why does Windows SmartScreen / Defender warn me?
 
-The exe isn't code-signed (signing certificates cost money). Click **More info**, then **Run anyway**. The full source is right here if you want to check it or build it yourself.
+The exe isn't code-signed yet (signing certificates cost money). Click **More info**, then **Run anyway**.
+
+Every release has a `VekzyTweaks.exe.sha256` file, so you can check your download with `Get-FileHash VekzyTweaks.exe`. See [SIGNING.md](SIGNING.md) for how signing and automatic build attestations get switched on.
 
 ### Will it activate Windows?
 
