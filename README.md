@@ -42,6 +42,7 @@ No installer, no runtime to download. It's one small exe and it runs on any Wind
 | AI Tune | Reads your CPU, GPU and RAM, scores the PC, and picks tweaks that fit it. Can lock an NVIDIA core clock. Lists BIOS-only stuff (XMP etc.) instead of faking it. |
 | Startup apps | See and switch off everything that starts with Windows. Driver helpers and antivirus are protected. |
 | Storage | See what's eating your drive, quick and deep clean-ups, GPU shader cache, Disk Cleanup. |
+| Drivers | Finds every driver your hardware is missing or has out of date and installs them in one click, from Windows Update's signed driver catalogue. Spots a GPU stuck on the basic display driver. Makes a restore point first. |
 | Processes & Memory | What's running and how much RAM it holds, live RAM graph, clear standby cache, Lean mode. |
 | Boot time | Windows' own boot timings and the apps that slowed it down. |
 | Since you started | Real before/after counts of background services, startup apps and processes. No fake "boost %". |
