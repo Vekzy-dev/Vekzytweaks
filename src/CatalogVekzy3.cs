@@ -25,6 +25,7 @@ namespace VekzyTweaks
             Taskbar(l);
             Housekeeping(l);
             Essentials(l);
+            EssentialsTaskbar(l);
         }
 
         internal static void MoveCategories(List<Tweak> all)
@@ -155,25 +156,37 @@ namespace VekzyTweaks
                 "Run every monitor at its highest refresh rate",
                 "Switches each screen to the fastest refresh rate it supports at its current resolution.",
                 "Windows often leaves a 144/165/240 Hz monitor at 60 Hz after a driver update or a new cable. That's the single biggest smoothness win there is, and most people never notice it's off.",
-                "Nothing. The screen goes black for a second while it switches.",
+                "The screen goes black for a second while it switches. You get 15 seconds to confirm the new rate; if the screen stays black, it switches back on its own.",
                 false, true);
             hz.ExtraProbe = delegate
             {
+                string declined = State.Get("hz.declined", "");
                 foreach (Display.Screen s in Display.Screens())
-                    if (s.Current < s.Max) return false;
+                    if (s.Current < s.Max && !Declined(declined, s)) return false;
                 return true;
             };
             hz.ApplyExtra = delegate
             {
                 List<Display.Screen> screens = Display.Screens();
                 RememberOnce("hz.prior", Display.Describe(screens));
+                string declined = State.Get("hz.declined", "");
+                List<string> failed = new List<string>();
                 foreach (Display.Screen s in screens)
                 {
-                    if (s.Current >= s.Max) continue;
-                    if (!Display.SetRate(s.Device, s.Max))
-                        throw new InvalidOperationException(s.Name + " refused " + s.Max + " Hz");
-                    Logger.Ok("refresh " + s.Name + " " + s.Current + " -> " + s.Max + " Hz");
+                    if (s.Current >= s.Max || Declined(declined, s)) continue;
+                    if (Display.SetRateConfirmed(s.Device, s.Name, s.Current, s.Max))
+                    {
+                        Logger.Ok("refresh " + s.Name + " " + s.Current + " -> " + s.Max + " Hz");
+                        continue;
+                    }
+                    // Don't offer this rate again on this screen; it didn't work.
+                    declined += s.Device + "=" + s.Max + ";";
+                    State.Set("hz.declined", declined);
+                    State.Save();
+                    failed.Add(s.Name + " (" + s.Max + " Hz)");
                 }
+                if (failed.Count > 0)
+                    throw new InvalidOperationException("kept the old refresh rate on " + string.Join(", ", failed.ToArray()));
             };
             hz.RevertExtra = delegate
             {
@@ -187,7 +200,15 @@ namespace VekzyTweaks
                 State.Save();
             };
             l.Add(hz);
+        }
 
+        private static bool Declined(string declined, Display.Screen s)
+        {
+            return (";" + declined).IndexOf(";" + s.Device + "=" + s.Max + ";", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static void EssentialsTaskbar(List<Tweak> l)
+        {
             // Windows 10 keeps the taskbar edge in byte 12 of this blob: 0 left, 1 top, 2 right, 3 bottom.
             const string stuck = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3";
             Tweak right = Catalog.Mk("taskbar-right", Catalog.CatTaskbar, Risk.Safe,

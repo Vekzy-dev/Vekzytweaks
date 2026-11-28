@@ -150,7 +150,10 @@ namespace VekzyTweaks.Gui
 
             _tickPicks = Small("Tick picks", delegate { TickWhere(delegate(Tweak t) { return Presets.BulkSafe(t) && !t.LowersSecurity && t.Recommended; }); });
             _tickSafe = Small("Tick safe", delegate { TickWhere(delegate(Tweak t) { return Presets.BulkSafe(t) && !t.LowersSecurity && t.Risk == Risk.Safe; }); });
-            _tickAll = Small("Tick all", delegate { TickWhere(delegate(Tweak t) { return !t.LowersSecurity && !t.Irreversible; }); });
+            // Same filter as "Run everything": no one-off clean-ups and no debloat jobs.
+            // Tick all used to include those, which is how "tick all, run" ended up
+            // deleting driver packages.
+            _tickAll = Small("Tick all", delegate { TickWhere(delegate(Tweak t) { return Presets.BulkSafe(t) && !t.LowersSecurity; }); });
             _tickNone = Small("Clear", delegate { _ticked.Clear(); Fill(true); Persist(); });
             _save = Small("Save list...", delegate { SaveSelection(); });
             _load = Small("Load list...", delegate { LoadSelection(); });

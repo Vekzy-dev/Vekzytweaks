@@ -63,6 +63,25 @@ namespace VekzyTweaks
         private const string PFileSystem = @"SYSTEM\CurrentControlSet\Control\FileSystem";
         private const string PServices = @"SYSTEM\CurrentControlSet\Services";
 
+        /// <summary>The drive Windows is on. Not always C:.</summary>
+        internal static string SystemDrive
+        {
+            get
+            {
+                string d = Environment.GetEnvironmentVariable("SystemDrive");
+                return string.IsNullOrEmpty(d) ? "C:" : d.TrimEnd('\\');
+            }
+        }
+
+        /// <summary>
+        /// Fixed 4-8 GB pagefile on the Windows drive. Hard-coding C: left a PC with
+        /// Windows on another drive with no pagefile at all.
+        /// </summary>
+        private static string PageFileSpec
+        {
+            get { return SystemDrive + @"\pagefile.sys 4096 8192"; }
+        }
+
         // ------------------------------------------------------------------ builder
 
         internal static Tweak Mk(string id, string cat, Risk risk, string name,
@@ -99,6 +118,70 @@ namespace VekzyTweaks
             t.ApplyExtra = delegate { Shell.Sc("stop \"" + svc + "\""); };
             t.RevertExtra = delegate { Shell.Sc("start \"" + svc + "\""); };
             return t;
+        }
+
+        /// <summary>
+        /// AC and DC index of one power setting on the active plan, or null. Takes the
+        /// last two hex numbers in powercfg's output (always AC then DC), so it works
+        /// in any language and never mistakes the "maximum possible setting" line for
+        /// the current value.
+        /// </summary>
+        internal static int[] PowerIndexes(string sub, string setting)
+        {
+            ShellResult r = Shell.PowerCfg("/query SCHEME_CURRENT " + sub + " " + setting);
+            if (!r.Ok) return null;
+            List<int> hex = new List<int>();
+            string s = r.StdOut;
+            int at = 0;
+            while ((at = s.IndexOf("0x", at, StringComparison.OrdinalIgnoreCase)) >= 0)
+            {
+                int end = at + 2;
+                while (end < s.Length && Uri.IsHexDigit(s[end])) end++;
+                int v;
+                if (end > at + 2 && int.TryParse(s.Substring(at + 2, end - at - 2),
+                        System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out v))
+                    hex.Add(v);
+                at = end;
+            }
+            return hex.Count >= 2 ? new int[] { hex[hex.Count - 2], hex[hex.Count - 1] } : null;
+        }
+
+        /// <summary>
+        /// Sets one power setting on AC and battery, remembering both old values so
+        /// switching the tweak off puts them back. Before this, these tweaks had no
+        /// undo at all.
+        /// </summary>
+        internal static void PowerAcDc(Tweak t, string sub, string setting, int value, Action extra)
+        {
+            string key = "pwr2:" + t.Id;
+            t.ExtraProbe = delegate
+            {
+                int[] v = PowerIndexes(sub, setting);
+                return v != null && v[0] == value;
+            };
+            t.ApplyExtra = delegate
+            {
+                int[] v = PowerIndexes(sub, setting);
+                if (v != null && State.Get(key, "") == "")
+                {
+                    State.Set(key, v[0] + "," + v[1]);
+                    State.Save();
+                }
+                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + value);
+                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + value);
+                Shell.PowerCfg("/setactive SCHEME_CURRENT");
+                if (extra != null) extra();
+            };
+            t.RevertExtra = delegate
+            {
+                string[] p = State.Get(key, "").Split(',');
+                if (p.Length != 2) return;
+                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + p[0]);
+                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + p[1]);
+                Shell.PowerCfg("/setactive SCHEME_CURRENT");
+                State.Remove(key);
+                State.Save();
+            };
         }
 
         internal static void EachSubKey(string hive, string parent, Action<string, RegistryKey> action)
@@ -217,6 +300,9 @@ namespace VekzyTweaks
             Tweak nv = l[l.Count - 1];
             nv.ExtraProbe = delegate
             {
+                // DisableDynamicPstate is only ever written by this tweak. The old probe
+                // looked at PowerMizerEnable, which revert also set to 1, so the switch
+                // still showed "on" after you turned it off.
                 bool any = false;
                 EachSubKey("HKLM", PGpuClass, delegate(string name, RegistryKey k)
                 {
@@ -224,7 +310,7 @@ namespace VekzyTweaks
                     try { desc = Convert.ToString(k.GetValue("DriverDesc", "")); } catch { }
                     if (desc.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) < 0) return;
                     object v = null;
-                    try { v = k.GetValue("PowerMizerEnable", null); } catch { }
+                    try { v = k.GetValue("DisableDynamicPstate", null); } catch { }
                     if (v != null && Convert.ToInt32(v) == 1) any = true;
                 });
                 return any;
@@ -258,11 +344,10 @@ namespace VekzyTweaks
                     using (RegistryKey w = Reg.Root("HKLM").OpenSubKey(PGpuClass + "\\" + name, true))
                     {
                         if (w == null) return;
-                        w.SetValue("PowerMizerEnable", 1, RegistryValueKind.DWord);
-                        w.SetValue("PowerMizerLevel", 0, RegistryValueKind.DWord);
-                        w.SetValue("PowerMizerLevelAC", 0, RegistryValueKind.DWord);
-                        try { w.DeleteValue("PerfLevelSrc", false); } catch { }
-                        try { w.DeleteValue("DisableDynamicPstate", false); } catch { }
+                        // The driver ships without any of these; removing them puts it
+                        // back to its own defaults instead of guessed values.
+                        foreach (string v in new string[] { "PowerMizerEnable", "PowerMizerLevel", "PowerMizerLevelAC", "PerfLevelSrc", "DisableDynamicPstate" })
+                            try { w.DeleteValue(v, false); } catch { }
                     }
                 });
                 Shell.Run("nvidia-smi.exe", "-pm 0", 15000);
@@ -348,18 +433,7 @@ namespace VekzyTweaks
                 "Laptop battery life drops a little.",
                 true, true));
 
-            Tweak usb = l[l.Count - 1];
-            usb.ApplyExtra = delegate
-            {
-                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0");
-                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0");
-                Shell.PowerCfg("/setactive SCHEME_CURRENT");
-            };
-            usb.ExtraProbe = delegate
-            {
-                ShellResult r = Shell.PowerCfg("/query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226");
-                return r.StdOut.IndexOf("0x00000000", StringComparison.OrdinalIgnoreCase) >= 0;
-            };
+            PowerAcDc(l[l.Count - 1], "2a737441-1930-4402-8d77-b2bebba308a3", "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", 0, null);
 
             l.Add(Mk("idle-timer", CatLatency, Risk.Safe,
                 "Raise the OS timer frequency",
@@ -472,20 +546,11 @@ namespace VekzyTweaks
                 "Battery life on a laptop drops.",
                 true, true));
 
-            Tweak wifi = l[l.Count - 1];
-            wifi.ApplyExtra = delegate
+            // SUB_WIRELESS / Power Saving Mode = maximum performance (0)
+            PowerAcDc(l[l.Count - 1], "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1", "12bbebe6-58d6-4636-95bb-3217ef867c1a", 0, delegate
             {
-                // SUB_WIRELESS / Power Saving Mode = maximum performance (0)
-                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0");
-                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0");
-                Shell.PowerCfg("/setactive SCHEME_CURRENT");
                 Shell.Ps("Get-NetAdapter -Physical | ForEach-Object { try { Set-NetAdapterPowerManagement -Name $_.Name -AllowComputerToTurnOffDevice Disabled -ErrorAction Stop } catch { } }");
-            };
-            wifi.ExtraProbe = delegate
-            {
-                ShellResult r = Shell.PowerCfg("/query SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a");
-                return r.StdOut.IndexOf("0x00000000", StringComparison.OrdinalIgnoreCase) >= 0;
-            };
+            });
 
             l.Add(Mk("nic-powersave", CatNetwork, Risk.Safe,
                 "Disable NIC power management",
@@ -657,18 +722,7 @@ namespace VekzyTweaks
                 "Idle power draw rises on laptops.",
                 true, true));
 
-            Tweak park = l[l.Count - 1];
-            park.ApplyExtra = delegate
-            {
-                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR CPMINCORES 100");
-                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR CPMINCORES 100");
-                Shell.PowerCfg("/setactive SCHEME_CURRENT");
-            };
-            park.ExtraProbe = delegate
-            {
-                ShellResult r = Shell.PowerCfg("/query SCHEME_CURRENT SUB_PROCESSOR CPMINCORES");
-                return r.StdOut.IndexOf("0x00000064", StringComparison.OrdinalIgnoreCase) >= 0;
-            };
+            PowerAcDc(l[l.Count - 1], "SUB_PROCESSOR", "CPMINCORES", 100, null);
 
             l.Add(Mk("cpu-min-state", CatPower, Risk.Moderate,
                 "CPU minimum state to 100%",
@@ -679,18 +733,7 @@ namespace VekzyTweaks
                 RegOp.D("HKLM", @"SYSTEM\CurrentControlSet\Control\Power\PowerSettings\54533251-82be-4824-96c1-47b60b740d00\893dee8e-2bef-41e0-89c6-b55d0929964c",
                         "ValueMax", 100)));
 
-            Tweak cpuMin = l[l.Count - 1];
-            cpuMin.ApplyExtra = delegate
-            {
-                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN 100");
-                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN 100");
-                Shell.PowerCfg("/setactive SCHEME_CURRENT");
-            };
-            cpuMin.ExtraProbe = delegate
-            {
-                ShellResult r = Shell.PowerCfg("/query SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN");
-                return r.StdOut.IndexOf("0x00000064", StringComparison.OrdinalIgnoreCase) >= 0;
-            };
+            PowerAcDc(l[l.Count - 1], "SUB_PROCESSOR", "PROCTHROTTLEMIN", 100, null);
 
             l.Add(Mk("cpu-boost", CatPower, Risk.Safe,
                 "Aggressive CPU boost",
@@ -699,18 +742,7 @@ namespace VekzyTweaks
                 "Higher peak temperatures under sustained load.",
                 true, true));
 
-            Tweak boost = l[l.Count - 1];
-            boost.ApplyExtra = delegate
-            {
-                Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PERFBOOSTMODE 2");
-                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR PERFBOOSTMODE 2");
-                Shell.PowerCfg("/setactive SCHEME_CURRENT");
-            };
-            boost.ExtraProbe = delegate
-            {
-                ShellResult r = Shell.PowerCfg("/query SCHEME_CURRENT SUB_PROCESSOR PERFBOOSTMODE");
-                return r.StdOut.IndexOf("0x00000002", StringComparison.OrdinalIgnoreCase) >= 0;
-            };
+            PowerAcDc(l[l.Count - 1], "SUB_PROCESSOR", "PERFBOOSTMODE", 2, null);
 
             l.Add(Mk("hibernate-off", CatPower, Risk.Moderate,
                 "Disable hibernation",
@@ -778,7 +810,7 @@ namespace VekzyTweaks
                 "Windows sets the pagefile to roughly RAM size. On 32 GB that is a 32 GB file and a 32 GB commit ceiling it plans around.",
                 "A machine that genuinely exhausts 4 GB of commit will get out-of-memory warnings. Watch it if you run VMs.",
                 true, true,
-                RegOp.M("HKLM", PMm, "PagingFiles", @"C:\pagefile.sys 4096 8192")));
+                RegOp.M("HKLM", PMm, "PagingFiles", PageFileSpec)));
 
             l.Add(Mk("large-cache-off", CatMemory, Risk.Safe,
                 "Disable large system cache",
@@ -797,6 +829,15 @@ namespace VekzyTweaks
                 true, true));
 
             Tweak m8 = l[l.Count - 1];
+            // These go through the engine so it snapshots them first. They used to be
+            // written straight from ApplyExtra, so undo never put any of them back,
+            // including the pagefile size.
+            m8.Ops.Add(RegOp.D("HKLM", PPrefetch, "EnablePrefetcher", 0));
+            m8.Ops.Add(RegOp.D("HKLM", PPrefetch, "EnableSuperfetch", 0));
+            m8.Ops.Add(RegOp.D("HKLM", PMm, "LargeSystemCache", 0));
+            m8.Ops.Add(RegOp.D("HKLM", PMm, "ClearPageFileAtShutdown", 0));
+            m8.Ops.Add(RegOp.D("HKLM", PMm, "DisablePagingExecutive", 0));
+            m8.Ops.Add(RegOp.M("HKLM", PMm, "PagingFiles", PageFileSpec));
             m8.ExtraProbe = delegate
             {
                 return Reg.GetDword("HKLM", PPrefetch, "EnablePrefetcher", 3) == 0 &&
@@ -805,14 +846,9 @@ namespace VekzyTweaks
             };
             m8.ApplyExtra = delegate
             {
-                Reg.SetDword("HKLM", PPrefetch, "EnablePrefetcher", 0);
-                Reg.SetDword("HKLM", PPrefetch, "EnableSuperfetch", 0);
-                Reg.SetDword("HKLM", PMm, "LargeSystemCache", 0);
-                Reg.SetDword("HKLM", PMm, "ClearPageFileAtShutdown", 0);
-                Reg.SetDword("HKLM", PMm, "DisablePagingExecutive", 0);
-                Reg.SetDword("HKLM", PMm, "SessionPoolSize", 4);
-                Reg.SetDword("HKLM", PMm, "SessionViewSize", 32);
-                RegOp.M("HKLM", PMm, "PagingFiles", @"C:\pagefile.sys 4096 8192").Write();
+                // SessionPoolSize / SessionViewSize are no longer written: they are
+                // 32-bit era values, and a 32 MB session view can run desktop heap
+                // out with lots of windows open.
                 Shell.Sc("config SysMain start= disabled");
                 Shell.Sc("stop SysMain");
                 Shell.PowerCfg("/hibernate off");
@@ -1178,7 +1214,7 @@ namespace VekzyTweaks
 
             Tweak tr = l[l.Count - 1];
             tr.OneShot = true;
-            tr.ApplyExtra = delegate { Shell.Cmd("defrag C: /O /U"); };
+            tr.ApplyExtra = delegate { Shell.Cmd("defrag " + SystemDrive + " /O /U"); };
 
             l.Add(Mk("sysmain-disk", CatStorage, Risk.Safe,
                 "Disable scheduled defrag task",

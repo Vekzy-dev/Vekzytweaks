@@ -31,6 +31,7 @@ echo.
     /r:System.Windows.Forms.dll ^
     /r:System.Management.dll ^
     /r:System.ServiceProcess.dll ^
+    /r:Microsoft.CSharp.dll ^
     "%ROOT%src\*.cs" "%ROOT%src\Gui\*.cs"
 
 if errorlevel 1 (

@@ -108,13 +108,52 @@ namespace VekzyTweaks
         /// <summary>Sets one monitor's refresh rate, keeping its resolution. True on success.</summary>
         public static bool SetRate(string device, int hz)
         {
+            return Change(device, hz, CDS_UPDATEREGISTRY);
+        }
+
+        private static bool Change(string device, int hz, int flags)
+        {
             DEVMODE dm = NewMode();
             if (!EnumDisplaySettings(device, ENUM_CURRENT_SETTINGS, ref dm)) return false;
             dm.dmDisplayFrequency = hz;
             dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY;
-            int r = ChangeDisplaySettingsEx(device, ref dm, IntPtr.Zero, CDS_UPDATEREGISTRY, IntPtr.Zero);
-            if (r != 0) Logger.Warn("refresh rate " + device + " -> " + hz + " Hz failed, code " + r);
+            int r = ChangeDisplaySettingsEx(device, ref dm, IntPtr.Zero, flags, IntPtr.Zero);
+            if (r != 0) Logger.Warn("refresh rate " + device + " -> " + hz + " Hz failed, code " + r + " (flags " + flags + ")");
             return r == 0;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxTimeoutW")]
+        private static extern int MessageBoxTimeout(IntPtr hwnd, string text, string caption, uint type, short lang, int ms);
+
+        private const int CDS_TEST = 0x2;
+        private const uint MB_YESNO = 0x4, MB_ICONQUESTION = 0x20, MB_DEFBUTTON2 = 0x100,
+                           MB_TOPMOST = 0x40000, MB_SETFOREGROUND = 0x10000;
+        private const int IDYES = 6;
+
+        /// <summary>
+        /// Like the Windows Settings "Keep these display settings?" prompt. Monitors
+        /// sometimes list rates they can't actually show (bad EDID, cheap HDMI cable),
+        /// and switching to one leaves a black "out of range" screen. So: ask the
+        /// driver first, switch without saving, and only save if the user clicks Yes
+        /// within 15 seconds. Black screen means nobody clicks, so it switches back.
+        /// </summary>
+        public static bool SetRateConfirmed(string device, string name, int from, int to)
+        {
+            if (!Change(device, to, CDS_TEST)) return false;
+            if (!Change(device, to, 0)) return false;          // temporary, not saved
+
+            int answer = MessageBoxTimeout(IntPtr.Zero,
+                name + " is now running at " + to + " Hz.\n\n" +
+                "Can you see this message clearly? Click Yes to keep it.\n" +
+                "If you do nothing it goes back to " + from + " Hz in 15 seconds.",
+                "VekzyTweaks - keep this refresh rate?",
+                MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND, 0, 15000);
+
+            if (answer == IDYES && Change(device, to, CDS_UPDATEREGISTRY)) return true;
+
+            Change(device, from, CDS_UPDATEREGISTRY);
+            Logger.Warn("refresh rate " + to + " Hz on " + name + " not confirmed, put back to " + from + " Hz");
+            return false;
         }
 
         /// <summary>Remembered as "device=hz;device=hz" so revert can put each screen back.</summary>

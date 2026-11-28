@@ -144,7 +144,10 @@ namespace VekzyTweaks
             ids.Add("mm-responsiveness");
             ids.Add("hags");
             ids.Add("gpu-priority");
-            ids.Add("nvidia-maxperf");
+            // On a laptop this keeps the NVIDIA chip from ever idling down, which
+            // also blocks Optimus from switching it off: hot and a flat battery.
+            if (plan.Profile.IndexOf("Laptop", StringComparison.OrdinalIgnoreCase) < 0)
+                ids.Add("nvidia-maxperf");
             ids.Add("mouse-accel");
             ids.Add("mouse-sens");
             ids.Add("kbd-repeat");

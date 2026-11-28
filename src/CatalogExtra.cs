@@ -32,6 +32,19 @@ namespace VekzyTweaks
         private const string PEdge = @"SOFTWARE\Policies\Microsoft\Edge";
         private const string PTcpip = @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters";
 
+        private static string CurrentRelease()
+        {
+            const string nt = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+            string v = Reg.GetString("HKLM", nt, "DisplayVersion", "");
+            if (v.Length == 0) v = Reg.GetString("HKLM", nt, "ReleaseId", "");
+            return v.Trim();
+        }
+
+        private static string CurrentProduct()
+        {
+            return Environment.OSVersion.Version.Build >= 22000 ? "Windows 11" : "Windows 10";
+        }
+
         public static void Build(List<Tweak> l)
         {
             BuildUpdates(l);
@@ -112,13 +125,18 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("upd-pin-build", Catalog.CatUpdates, Risk.Safe,
                 "Pin the Windows build",
-                "TargetReleaseVersion=1 pinned to the current build number.",
+                "TargetReleaseVersion=1 pinned to the version you're on now (" + CurrentProduct() + " " + CurrentRelease() + ").",
                 "Feature updates stop arriving. Quality updates still flow unless you also disable the service.",
-                "The machine stays on this build until you unpin it. New features never land.",
+                "The machine stays on this version until you unpin it. New features never land.",
                 false, true,
                 RegOp.D("HKLM", PWU, "TargetReleaseVersion", 1),
-                RegOp.S("HKLM", PWU, "TargetReleaseVersionInfo",
-                        Environment.OSVersion.Version.Build.ToString(CultureInfo.InvariantCulture))));
+                // Windows wants the release name ("24H2"), not the build number, and
+                // the product, or a Windows 11 PC gets treated as Windows 10.
+                RegOp.S("HKLM", PWU, "ProductVersion", CurrentProduct()),
+                RegOp.S("HKLM", PWU, "TargetReleaseVersionInfo", CurrentRelease())));
+
+            // No release name to pin to (very old build): don't offer the pin at all.
+            if (CurrentRelease().Length == 0) l.RemoveAt(l.Count - 1);
 
             l.Add(Catalog.Mk("upd-no-drivers", Catalog.CatUpdates, Risk.Safe,
                 "Keep driver updates off Windows Update",
@@ -154,6 +172,13 @@ namespace VekzyTweaks
                 false, false));
 
             Tweak all = l[l.Count - 1];
+            // Policy values go through the engine so undo restores what was there.
+            // The old revert only reset two of the four, which left driver updates
+            // blocked through Windows Update after "undo".
+            all.Ops.Add(RegOp.D("HKLM", PAU, "NoAutoUpdate", 1));
+            all.Ops.Add(RegOp.D("HKLM", PAU, "AUOptions", 2));
+            all.Ops.Add(RegOp.D("HKLM", PWU, "SetDisableUXWUAccess", 1));
+            all.Ops.Add(RegOp.D("HKLM", PWU, "ExcludeWUDriversInQualityUpdate", 1));
             all.ExtraProbe = delegate
             {
                 return Reg.GetDword("HKLM", PServices + "\\wuauserv", "Start", 3) == 4 &&
@@ -168,10 +193,6 @@ namespace VekzyTweaks
                     Shell.Sc("stop " + svcs[i]);
                     Shell.Sc("config " + svcs[i] + " start= disabled");
                 }
-                Reg.SetDword("HKLM", PAU, "NoAutoUpdate", 1);
-                Reg.SetDword("HKLM", PAU, "AUOptions", 2);
-                Reg.SetDword("HKLM", PWU, "SetDisableUXWUAccess", 1);
-                Reg.SetDword("HKLM", PWU, "ExcludeWUDriversInQualityUpdate", 1);
                 Logger.Ok("update stack disabled");
             };
             all.RevertExtra = delegate
@@ -183,8 +204,6 @@ namespace VekzyTweaks
                     Shell.Sc("config " + svcs[i] + " start= " + start[i]);
                     try { Reg.SetDword("HKLM", PServices + "\\" + svcs[i], "Start", i == 1 || i == 3 ? 2 : 3); } catch { }
                 }
-                Reg.SetDword("HKLM", PAU, "NoAutoUpdate", 0);
-                Reg.SetDword("HKLM", PWU, "SetDisableUXWUAccess", 0);
                 Logger.Ok("update stack re-enabled");
             };
         }

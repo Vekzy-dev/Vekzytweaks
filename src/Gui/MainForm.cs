@@ -85,6 +85,7 @@ namespace VekzyTweaks.Gui
             AddPage(new MemoryPage(this), "\uE950", "Memory", "");
             AddPage(new StartupPage(this), "\uE7B5", "Startup apps", "");
             AddPage(new StoragePage(this), "\uEDA2", "Storage", "");
+            AddPage(new DriversPage(this), "\uE896", "Drivers", "NEW");
             AddPage(new ProcessesPage(this), "\uE9D9", "Processes", "");
             AddPage(new BootPage(this), "\uE7E8", "Boot time", "");
             AddPage(new SafetyPage(this), "\uE7A7", "Backup & revert", "");

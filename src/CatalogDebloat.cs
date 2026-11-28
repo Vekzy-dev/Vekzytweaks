@@ -133,7 +133,7 @@ namespace VekzyTweaks
 
             l.Add(Catalog.Mk("deb-logs", Catalog.CatDebloat, Risk.Safe,
                 "Clear servicing and setup logs",
-                "Empties C:\\Windows\\Logs\\CBS and the Panther setup logs.",
+                "Empties C:\\Windows\\Logs\\CBS and the DISM logs.",
                 "CBS logs alone reach several GB on a machine that has taken many updates.",
                 "No servicing history. Nothing else reads these.",
                 false, true));
@@ -143,7 +143,8 @@ namespace VekzyTweaks
             lg.ApplyExtra = delegate
             {
                 Shell.Cmd("del /f /s /q C:\\Windows\\Logs\\CBS\\*.*");
-                Shell.Cmd("del /f /s /q C:\\Windows\\Panther\\*.*");
+                // Panther is left alone: it holds the state of an in-progress Windows
+                // upgrade, and emptying it mid-upgrade can break the upgrade.
                 Shell.Cmd("del /f /s /q C:\\Windows\\Logs\\DISM\\*.*");
             };
 
@@ -260,7 +261,7 @@ namespace VekzyTweaks
                 "Remove unused driver packages",
                 "pnputil: deletes third-party driver packages that no device is using.",
                 "Every GPU driver install leaves the previous package in the DriverStore. Three driver generations is 2-4 GB.",
-                "An unused package that is actually needed for a device that is currently unplugged will be re-downloaded on reconnect. Risky on laptops with docks.",
+                "Drivers in use are kept, but a package for a device that is unplugged right now (dock, printer, controller) is deleted and has to be downloaded again. Irreversible.",
                 false, false));
 
             Tweak dr = l[l.Count - 1];
