@@ -26,6 +26,7 @@ namespace VekzyTweaks
             Housekeeping(l);
             Essentials(l);
             EssentialsTaskbar(l);
+            Batch4(l);
         }
 
         internal static void MoveCategories(List<Tweak> all)

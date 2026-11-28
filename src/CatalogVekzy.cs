@@ -219,7 +219,7 @@ namespace VekzyTweaks
                 "Disable memory compression",
                 "Disable-MMAgent -MemoryCompression.",
                 "Compression trades CPU time for RAM. With 16 GB or more you have the RAM, so the CPU work is wasted, and decompressing a page shows up as a hitch.",
-                "On 8 GB machines you'll page to disk sooner. Only recommended at 16 GB and up.",
+                "Task Manager's \"In use\" goes UP, not down: pages that used to be stored compressed now take their full size. On 8 GB machines you'll page to disk sooner. Only for 16 GB and up, and only if you see hitches.",
                 "MemoryCompression"));
 
             l.Add(MmAgent("mmagent-pagecombine-off", Risk.Safe, false,

@@ -14,6 +14,14 @@ namespace VekzyTweaks
         [STAThread]
         private static void Main(string[] args)
         {
+            // The automatic standby clear task: no window, no single-instance lock,
+            // check free memory, maybe purge, exit.
+            if (Array.IndexOf(args, "--purge-standby") >= 0)
+            {
+                try { StandbyAuto.RunOnce(); } catch (Exception ex) { Logger.Warn("standby task: " + ex.Message); }
+                return;
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 

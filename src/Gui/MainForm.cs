@@ -18,7 +18,7 @@ namespace VekzyTweaks.Gui
     /// </summary>
     internal sealed class MainForm : Form
     {
-        public const string Version = "3.1.0";
+        public const string Version = "3.2.0";
 
         public readonly List<Tweak> Catalog;
         private readonly Dictionary<string, Tweak> _byId = new Dictionary<string, Tweak>(StringComparer.OrdinalIgnoreCase);

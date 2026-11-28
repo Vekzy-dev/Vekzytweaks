@@ -63,6 +63,37 @@ namespace VekzyTweaks
         private const string PFileSystem = @"SYSTEM\CurrentControlSet\Control\FileSystem";
         private const string PServices = @"SYSTEM\CurrentControlSet\Services";
 
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct SystemPowerStatus
+        {
+            public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag;
+            public int BatteryLifeTime, BatteryFullLifeTime;
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool GetSystemPowerStatus(out SystemPowerStatus s);
+
+        private static int _battery = -1;
+
+        /// <summary>
+        /// True on laptops and anything else with a battery. Used to keep battery-side
+        /// power settings and hibernation alone: a laptop needs hibernation to save
+        /// your work when the battery runs flat.
+        /// </summary>
+        internal static bool HasBattery
+        {
+            get
+            {
+                if (_battery < 0)
+                {
+                    SystemPowerStatus s;
+                    // 128 = no system battery, 255 = unknown
+                    _battery = GetSystemPowerStatus(out s) && s.BatteryFlag != 128 && s.BatteryFlag != 255 ? 1 : 0;
+                }
+                return _battery == 1;
+            }
+        }
+
         /// <summary>The drive Windows is on. Not always C:.</summary>
         internal static string SystemDrive
         {
@@ -74,12 +105,20 @@ namespace VekzyTweaks
         }
 
         /// <summary>
-        /// Fixed 4-8 GB pagefile on the Windows drive. Hard-coding C: left a PC with
-        /// Windows on another drive with no pagefile at all.
+        /// Fixed pagefile on the Windows drive. Hard-coding C: left a PC with Windows
+        /// on another drive with no pagefile at all. The cap is 8 GB on PCs with
+        /// plenty of RAM, 16 GB at 16 GB and under, where a big game can genuinely
+        /// need the commit space and would otherwise crash with "out of memory".
         /// </summary>
-        private static string PageFileSpec
+        internal static string PageFileSpec
         {
-            get { return SystemDrive + @"\pagefile.sys 4096 8192"; }
+            get
+            {
+                double gb = 0;
+                try { gb = Memory.Read().InstalledGb; } catch { }
+                int max = gb > 0 && gb <= 16.5 ? 16384 : 8192;
+                return SystemDrive + @"\pagefile.sys 4096 " + max;
+            }
         }
 
         // ------------------------------------------------------------------ builder
@@ -149,7 +188,8 @@ namespace VekzyTweaks
         /// <summary>
         /// Sets one power setting on AC and battery, remembering both old values so
         /// switching the tweak off puts them back. Before this, these tweaks had no
-        /// undo at all.
+        /// undo at all. On a laptop only the plugged-in side changes: battery stays
+        /// on Windows' own settings, so the laptop doesn't cook itself in a bag.
         /// </summary>
         internal static void PowerAcDc(Tweak t, string sub, string setting, int value, Action extra)
         {
@@ -168,7 +208,8 @@ namespace VekzyTweaks
                     State.Save();
                 }
                 Shell.PowerCfg("/setacvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + value);
-                Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + value);
+                if (!HasBattery)
+                    Shell.PowerCfg("/setdcvalueindex SCHEME_CURRENT " + sub + " " + setting + " " + value);
                 Shell.PowerCfg("/setactive SCHEME_CURRENT");
                 if (extra != null) extra();
             };
@@ -260,8 +301,9 @@ namespace VekzyTweaks
                 "Win+G does nothing.",
                 false, true,
                 RegOp.D("HKCU", PGameBar, "UseNexusForGameBarEnabled", 0),
-                RegOp.D("HKCU", PGameBar, "ShowStartupPanel", 0),
-                RegOp.D("HKCU", PGameBar, "AutoGameModeEnabled", 1)));
+                RegOp.D("HKCU", PGameBar, "ShowStartupPanel", 0)));
+            // AutoGameModeEnabled belongs to "Keep Windows Game Mode on" only; with it
+            // here too, undoing this tweak also reset Game Mode.
 
             l.Add(Mk("fullscreen-exclusive", CatGaming, Risk.Safe,
                 "Prefer true fullscreen",
@@ -823,7 +865,7 @@ namespace VekzyTweaks
 
             l.Add(Mk("memory-8gb", CatMemory, Risk.Moderate,
                 "8 GB memory profile (RAM lie)",
-                "Applies the value set Windows would pick on an 8 GB machine: prefetch off, SysMain off, fixed small pagefile, no hiberfil, small system cache. Physical RAM reporting is untouched.",
+                "Applies the value set Windows would pick on an 8 GB machine: prefetch off, SysMain off, fixed pagefile, no hiberfil (desktops only, laptops keep it), small system cache. Physical RAM reporting is untouched.",
                 "Windows sizes its caches from installed RAM. On 32-64 GB it will happily hold 8-12 GB in standby. This makes every RAM-derived knob behave like an 8 GB box while Task Manager and every app still see the real amount.",
                 "Standby cache shrinks, so returning to a closed app is slower. Nothing reports a wrong number.",
                 true, true));
@@ -851,7 +893,9 @@ namespace VekzyTweaks
                 // out with lots of windows open.
                 Shell.Sc("config SysMain start= disabled");
                 Shell.Sc("stop SysMain");
-                Shell.PowerCfg("/hibernate off");
+                // A laptop hibernates when the battery is nearly flat; without it the
+                // PC just dies and unsaved work is gone. Desktops lose nothing.
+                if (!HasBattery) Shell.PowerCfg("/hibernate off");
                 Memory.PurgeStandbyList();
                 Logger.Ok("8 GB memory profile applied");
             };
@@ -859,7 +903,7 @@ namespace VekzyTweaks
             {
                 Shell.Sc("config SysMain start= automatic");
                 Shell.Sc("start SysMain");
-                Shell.PowerCfg("/hibernate on");
+                if (!HasBattery) Shell.PowerCfg("/hibernate on");
                 Logger.Ok("8 GB memory profile reverted");
             };
 

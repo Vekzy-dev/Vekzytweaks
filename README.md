@@ -8,7 +8,7 @@ A Windows app that makes your PC faster, and lets you undo every single thing it
 
 <img src="https://img.shields.io/badge/C%23-.NET%204.8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="C#">
 <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows 10 | 11">
-<img src="https://img.shields.io/badge/tweaks-~270-ff2e6c?style=flat-square" alt="~270 tweaks">
+<img src="https://img.shields.io/badge/tweaks-~295-ff2e6c?style=flat-square" alt="~295 tweaks">
 <img src="https://img.shields.io/badge/size-%3C1%20MB-2ea44f?style=flat-square" alt="under 1 MB">
 <img src="https://img.shields.io/github/stars/Vekzy-dev/Vekzytweaks?style=flat-square" alt="stars">
 <img src="https://img.shields.io/github/v/release/Vekzy-dev/Vekzytweaks?style=flat-square" alt="release">
@@ -36,7 +36,7 @@ No installer, no runtime to download. It's one small exe and it runs on any Wind
 |---|---|
 | Optimize now | A tuning score shows how many recommended tweaks are on. One button turns on the rest. |
 | Run tweaks | Presets (Safe only, Recommended, Gamer max, Everything), or tick exactly the tweaks you want. Save your list as a `.vekzy` file and load it on another PC. |
-| All tweaks | ~270 tweaks across 16 categories: Gaming, Latency, Network, Power, Memory, Services, Privacy, Visual, Explorer, Taskbar, Boot, Storage, Updates, Extreme, Debloat. Every one says what it changes, why it helps and what you give up. |
+| All tweaks | ~295 tweaks across 16 categories: Gaming, Latency, Network, Power, Memory, Services, Privacy, Visual, Explorer, Taskbar, Boot, Storage, Updates, Extreme, Debloat. Every one says what it changes, why it helps and what you give up. |
 | Undo anything | Every tweak saves the original value before writing, so switching it off puts it back exactly. Plus *Undo everything* and automatic restore points. |
 | Max refresh rate | Puts every monitor on its highest Hz. A lot of 144 Hz screens are quietly running at 60. |
 | AI Tune | Reads your CPU, GPU and RAM, scores the PC, and picks tweaks that fit it. Can lock an NVIDIA core clock. Lists BIOS-only stuff (XMP etc.) instead of faking it. |

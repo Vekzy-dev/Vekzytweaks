@@ -19,7 +19,8 @@ namespace VekzyTweaks
         private static readonly string[] SecurityIds =
         {
             "x-defender", "x-smartscreen", "x-uac", "x-firewall", "x-hvci-off", "x-vbs-off", "x-spectre",
-            "upd-wuauserv", "upd-usosvc", "upd-waasmedic", "upd-policy", "upd-all"
+            "upd-wuauserv", "upd-usosvc", "upd-waasmedic", "upd-policy", "upd-all",
+            "ram-hypervisor-off"   // takes VBS and Memory Integrity down with it
         };
 
         /// <summary>Pairs that undo each other. Turning one on asks about the other.</summary>
@@ -27,6 +28,9 @@ namespace VekzyTweaks
         {
             { "hibernate-off", "fast-startup" },        // Fast Startup *is* a hibernation file
             { "memory-8gb", "fast-startup" },           // the 8 GB profile drops hiberfil too
+            { "hiberfile-reduced", "hibernate-off" },   // smaller hiberfil vs none at all
+            { "hiberfile-reduced", "memory-8gb" },
+            { "ram-bg-apps-policy", "background-apps" },// same thing, policy vs per-user switch
             { "sysmain-off", "mmagent-prelaunch-off" }, // with SysMain off, MMAgent can't be configured at all
             { "sysmain-off", "mmagent-compression-off" },
             { "sysmain-off", "mmagent-pagecombine-off" },
@@ -98,8 +102,33 @@ namespace VekzyTweaks
                 if (byId.TryGetValue(id, out e)) e.Recommended = false;
             }
 
+            // The 8 GB profile is a pick when there's RAM to spare (16 GB and up). Below
+            // that it changes nothing useful and the pagefile cap is a real risk.
+            double gb = 0;
+            try { gb = Memory.Read().InstalledGb; } catch { }
             Tweak m8;
-            if (byId.TryGetValue("memory-8gb", out m8)) m8.Recommended = false;
+            if (byId.TryGetValue("memory-8gb", out m8)) m8.Recommended = gb >= 15.5;
+
+            // Fewer svchost processes is the biggest "In use" drop Windows has. It's
+            // what Windows itself does on machines under 3.5 GB.
+            Tweak split;
+            if (byId.TryGetValue("svchost-split", out split)) split.Recommended = true;
+
+            // Laptops: nothing that pins clocks, keeps the GPU awake or kills
+            // hibernation goes in the one-click set. Still there to switch on by hand.
+            if (Catalog.HasBattery)
+            {
+                foreach (string id in new string[] { "cpu-min-state", "nvidia-maxperf", "hibernate-off", "hiberfile-reduced",
+                                                     "epp-performance", "x-cpu-idle-off", "no-sleep" })
+                {
+                    Tweak e;
+                    if (byId.TryGetValue(id, out e))
+                    {
+                        e.Recommended = false;
+                        e.Breaks += " On this laptop: costs battery life and heat.";
+                    }
+                }
+            }
         }
 
         // ================================================================ gaming

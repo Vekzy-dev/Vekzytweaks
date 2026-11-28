@@ -57,6 +57,28 @@ namespace VekzyTweaks.SelfTest
             }
             Check("tweak ids unique", unique, dupe);
 
+            // ---- no two tweaks own the same registry value
+            // Undo restores each tweak's own snapshot, so two tweaks writing one
+            // value undo each other's changes in surprising ways. Known, deliberate
+            // overlaps (a composite tweak and its parts) are listed here.
+            string[] allowedShared = { "memory-8gb", "upd-all", "upd-wuauserv", "upd-usosvc", "upd-waasmedic", "upd-dosvc",
+                                       "upd-policy", "upd-no-drivers", "prefetch-off", "large-cache-off", "pagefile-fixed",
+                                       "feedback-prompts-off", "telemetry-policy", "sysmain-off" };
+            Dictionary<string, string> owner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string clash = "";
+            foreach (Tweak t in catalog)
+            {
+                if (Array.IndexOf(allowedShared, t.Id) >= 0) continue;
+                foreach (RegOp op in t.Ops)
+                {
+                    string k = op.Hive + "\\" + op.Path + "\\" + op.Name;
+                    string prev;
+                    if (owner.TryGetValue(k, out prev) && prev != t.Id) { clash += prev + " / " + t.Id + " (" + op.Name + ")  "; continue; }
+                    owner[k] = t.Id;
+                }
+            }
+            Check("no two tweaks write the same value", clash.Length == 0, clash);
+
             // ---- required text on every tweak
             bool complete = true;
             string bad = "";
