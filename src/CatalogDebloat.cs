@@ -267,6 +267,23 @@ namespace VekzyTweaks
             dr.OneShot = true;
             dr.ApplyExtra = delegate
             {
+                // Every INF bound to a device (plugged in or not) is in use and must stay.
+                // Deleting those with /uninstall /force is what knocked GPUs back to the
+                // Microsoft Basic Display Adapter (1024x768, no acceleration).
+                ShellResult devs = Shell.Cmd("pnputil /enum-devices");
+                if (!devs.Ok || devs.StdOut.IndexOf("Driver Name:", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    Logger.Warn("could not list device drivers, skipping driver cleanup to be safe");
+                    return;
+                }
+                HashSet<string> inUse = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string raw in devs.StdOut.Split('\n'))
+                {
+                    string s = raw.Trim();
+                    if (!s.StartsWith("Driver Name:", StringComparison.OrdinalIgnoreCase)) continue;
+                    inUse.Add(s.Substring(s.IndexOf(':') + 1).Trim());
+                }
+
                 ShellResult list = Shell.Cmd("pnputil /enum-drivers");
                 string[] lines = list.StdOut.Split('\n');
                 int removed = 0;
@@ -276,10 +293,12 @@ namespace VekzyTweaks
                     if (!s.StartsWith("Published Name:", StringComparison.OrdinalIgnoreCase)) continue;
                     string inf = s.Substring(s.IndexOf(':') + 1).Trim();
                     if (inf.Length == 0 || !inf.EndsWith(".inf", StringComparison.OrdinalIgnoreCase)) continue;
-                    ShellResult del = Shell.Cmd("pnputil /delete-driver " + inf + " /uninstall /force");
+                    if (inUse.Contains(inf)) continue;
+                    // No /uninstall and no /force: pnputil itself refuses anything still in use.
+                    ShellResult del = Shell.Cmd("pnputil /delete-driver " + inf);
                     if (del.Ok) removed++;
                 }
-                Logger.Ok("driver packages removed: " + removed);
+                Logger.Ok("unused driver packages removed: " + removed + " (kept " + inUse.Count + " in use)");
             };
 
             l.Add(Catalog.Mk("deb-edge", Catalog.CatDebloat, Risk.Aggressive,

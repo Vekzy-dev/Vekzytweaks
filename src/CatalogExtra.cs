@@ -289,29 +289,46 @@ namespace VekzyTweaks
                         if (Reg.ValueExists("HKLM", path, "MSISupported")) paths.Add(path);
                     });
                 });
+                // Remember which devices were off, so revert only touches those.
+                // Revert used to set 0 on every device, which also took MSI away from
+                // GPUs and NVMe drives that ship with it on and can stop them starting.
+                List<string> wasOff = new List<string>();
                 int written = 0;
                 for (int i = 0; i < paths.Count; i++)
                 {
+                    if (Reg.GetDword("HKLM", paths[i], "MSISupported", 0) == 1) continue;
+                    wasOff.Add(paths[i]);
                     try { Reg.SetDword("HKLM", paths[i], "MSISupported", 1); written++; } catch { }
+                }
+                if (State.Get("msi.prior", "") == "")
+                {
+                    State.Set("msi.prior", wasOff.Count == 0 ? "-" : string.Join("|", wasOff.ToArray()));
+                    State.Save();
                 }
                 Logger.Ok("msi enabled on " + written + " devices");
             };
             msi.RevertExtra = delegate
             {
-                Catalog.EachSubKey("HKLM", @"SYSTEM\CurrentControlSet\Enum\PCI", delegate(string dev, RegistryKey dk)
+                string prior = State.Get("msi.prior", "");
+                if (prior == "")
                 {
-                    Catalog.EachSubKey("HKLM", @"SYSTEM\CurrentControlSet\Enum\PCI\" + dev, delegate(string inst, RegistryKey ik)
+                    Logger.Warn("no record of which devices had MSI off, leaving MSI settings alone");
+                    return;
+                }
+                if (prior != "-")
+                {
+                    foreach (string path in prior.Split('|'))
                     {
-                        string path = @"SYSTEM\CurrentControlSet\Enum\PCI\" + dev + "\\" + inst +
-                                      @"\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties";
                         try
                         {
                             if (Reg.ValueExists("HKLM", path, "MSISupported"))
                                 Reg.SetDword("HKLM", path, "MSISupported", 0);
                         }
                         catch { }
-                    });
-                });
+                    }
+                }
+                State.Remove("msi.prior");
+                State.Save();
             };
 
             l.Add(Catalog.Mk("x-hvci-off", Catalog.CatExtreme, Risk.Aggressive,
