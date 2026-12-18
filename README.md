@@ -13,23 +13,30 @@ Every setting it changes gets backed up first, so `VekzyTweaks.exe --undo` puts 
 
 ```
   ? What do you want to do?
-      1  Optimize this PC
-      2  Clean RAM only
-      3  Undo everything VekzyTweaks changed
-      4  Quit
-    choose 1-4 [1]:
+      1  Run everything   - no questions, only asks before restarting
+      2  Optimize         - pick what runs
+      3  Clean RAM only
+      4  Undo everything VekzyTweaks changed
+      5  Quit
+    choose 1-5 [2]:
 ```
 
 ## Download
 
 Get `VekzyTweaks.exe` from [Releases](https://github.com/Vekzy-dev/Vekzytweaks/releases/latest), right-click it and pick **Run as administrator**.
 
-It's one exe of about 400 KB. Nothing to install, and it runs on .NET Framework 4.8, which every Windows 10 and 11 PC already has.
+It's one exe of about 400 KB. Nothing to install. Works on Windows 10 and 11 and runs on the .NET Framework that both already have. Old Windows 10 consoles that still use the pixel "Terminal" font get switched to Consolas so the logo draws properly.
 
 > [!WARNING]
 > This changes real system settings. Make the restore point when it asks (it's on by default). If something you use stops working, run `--undo` or use the restore point.
 
-## What it asks
+## Run everything
+
+Option 1 (or `VekzyTweaks.exe --all`) runs the whole lot without asking anything: a restore point, every tweak except the ones that turn off security, Lean mode, third-party startup apps off, temp clean-up, a RAM clean and background RAM cleaning. The only question is whether to restart at the end.
+
+That includes the aggressive tweaks, so it's the one to use when you want the most out of the PC and don't mind giving up a few features. `--undo` still puts everything back.
+
+## What Optimize asks
 
 1. **Which tweak set**
    - `Safe only`: no downsides, nothing stops working
@@ -37,12 +44,15 @@ It's one exe of about 400 KB. Nothing to install, and it runs on .NET Framework 
    - `Gamer max`: Recommended plus every non-aggressive gaming, latency, network and power tweak
    - `Everything`: all of it, except tweaks that switch off security
 2. **Make a restore point?** yes by default
-3. **Clean temp files?** temp folders, prefetch, thumbnail cache, crash dumps, error reports, old update logs
-4. **Turn off startup apps?** only third-party ones. GPU, audio and touchpad helpers and your antivirus stay on
-5. **Clean RAM at the end?**
-6. **Clean RAM in the background?** sets up a small scheduled task (see below)
+3. **Cut background processes harder?** Lean mode: every non-aggressive service cut, prefetch and SysMain off, no OneDrive autostart, no Edge preloading
+4. **Clean temp files?** temp folders, prefetch, thumbnail cache, crash dumps, error reports, old update logs
+5. **Turn off startup apps?** only third-party ones. GPU, audio and touchpad helpers and your antivirus stay on
+6. **Clean RAM at the end?**
+7. **Clean RAM in the background?** sets up a small scheduled task (see below)
 
 Then it shows how many tweaks will change and asks once more before starting. Press Enter for the default at every question.
+
+At the end it shows how many processes were running before and after. Services it turns off are fully gone after the restart, so the number drops further then.
 
 ## What it changes
 
@@ -53,7 +63,8 @@ Close to 300 tweaks in total. The exact count depends on which services your PC 
 - **Network:** Nagle off, no network throttling, adapter power saving and interrupt moderation off
 - **Power:** high performance plan, no core parking, no USB selective suspend. On laptops the battery side is left alone
 - **Privacy:** telemetry, CEIP, advertising ID, activity history, the telemetry scheduled tasks that spike your CPU mid-game
-- **Services:** a long list of services most people never use, but only the ones actually installed on your PC
+- **Services:** a long list of services most people never use, but only the ones actually installed on your PC, so Windows 10 and 11 each get the ones that apply
+- **Fewer processes:** Google Update only on demand, the Adobe updater, Office telemetry and surveys, cross-device resume, the AI Fabric service on Copilot+ PCs, printer pop-ups, Now Playing
 - **Explorer and taskbar:** classic right-click menu on Windows 11, no ads or suggestions in Start, no widgets or Copilot button
 
 To see every tweak your PC gets, what each one changes, what it costs and which preset runs it:
@@ -88,6 +99,7 @@ Cleaning RAM won't magically add FPS. It helps when a game stutters because Wind
 
 ```
 VekzyTweaks.exe              menu and questions
+VekzyTweaks.exe --all        run everything, only asks before restarting
 VekzyTweaks.exe --yes        Recommended set with every default, no questions
 VekzyTweaks.exe --clean-ram  clean RAM and exit
 VekzyTweaks.exe --undo       put back everything it changed

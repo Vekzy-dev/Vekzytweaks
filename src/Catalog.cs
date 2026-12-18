@@ -272,6 +272,7 @@ namespace VekzyTweaks
             CatalogExtra.Build(list);
             CatalogDebloat.Build(list);
             CatalogVekzy.Build(list);
+            CatalogLean.Build(list);
             CatalogVekzy.Finish(list);
 
             return list;

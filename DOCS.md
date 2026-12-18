@@ -11,7 +11,7 @@ tests\run-tests.bat   ->  self-test (only reads, applies nothing)
 
 1. The manifest asks for admin, so Windows shows the UAC prompt.
 2. Only one copy runs at a time (a global mutex). Two copies would each keep their own `state.db` and the last one to save would win.
-3. The menu, then the questions. `--yes` skips all of them and takes the defaults.
+3. The menu, then the questions. `--yes` skips all of them and takes the defaults. *Run everything* / `--all` uses the Everything preset plus Lean mode, startup apps off and background RAM cleaning, and asks nothing until the restart question.
 4. The catalog is built. Tweaks that depend on hardware or installed services are only added when they apply (a service that isn't installed isn't offered, battery-side power settings are skipped on laptops).
 5. The chosen preset is filtered: anything that clashes with a tweak earlier in the list, or with one that's already on, is dropped and listed at the end.
 6. Restore point, tweaks, startup apps, background RAM task, clean-up, RAM clean, in that order.
@@ -26,6 +26,14 @@ tests\run-tests.bat   ->  self-test (only reads, applies nothing)
 | Everything | everything that's left |
 
 No preset ever includes: tweaks that lower security, one-shot jobs, clean-ups that delete things permanently, or the Debloat category. Those stay in the catalog for the self-test and `--list`.
+
+## Lean mode
+
+Adds the ids in `LeanMode.Always` and `LeanMode.Deep` plus every non-aggressive tweak in the Services category to the run, before the conflict filter. Process counts before and after come from `Process.GetProcesses()`.
+
+## Console
+
+Red throughout (`ConsoleColor.Red` / `DarkRed`, white for prompts). The logo is the figlet font *Bloody*. Section titles use a small 5 px blocky pixel font drawn with half blocks (`Pixel` in `Ui.cs`), and fall back to plain text if the window is too narrow. On a console still using a raster font (old Windows 10 setups), `ConsoleFont` switches it to Consolas so the block characters show.
 
 ## Risk levels
 
@@ -96,7 +104,7 @@ build.bat
 assets/                 icon
 src/
   Program.cs            menu, questions, the run, undo, --list
-  Ui.cs                 console output and prompts
+  Ui.cs                 console output, prompts, pixel font, Windows 10 font fix
   Presets.cs            the four tweak sets, conflict filter
   Cleaner.cs            RAM cleaner
   Engine.cs             save old value -> write -> revert
@@ -105,6 +113,7 @@ src/
   CatalogExtra.cs       updates, extreme tier, services
   CatalogDebloat.cs     disk reclaim and bloat removal (no preset runs these)
   CatalogVekzy*.cs      the newer batches, taskbar, security flags, conflicts
+  CatalogLean.cs        extra process cuts (updaters, Office telemetry, optional services)
   Reg.cs, State.cs, Shell.cs, Logger.cs, RestorePoint.cs
   Memory.cs, Hardware.cs, Storage.cs, Startup.cs, Display.cs, Drivers.cs,
   AiTune.cs, LeanMode.cs, ProcessCensus.cs, BootTime.cs, Baseline.cs,

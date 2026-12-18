@@ -65,19 +65,23 @@ namespace VekzyTweaks
             if (Has(args, "--list")) code = List();
             else if (Has(args, "--undo")) code = Undo();
             else if (Has(args, "--clean-ram")) code = CleanRamOnly();
+            else if (Has(args, "--all")) code = Run(Plan.All());
+            else if (_auto) code = Run(Plan.Defaults());
             else
             {
                 int pick = Ui.Choice("What do you want to do?", new string[]
                 {
-                    "Optimize this PC",
+                    "Run everything   - no questions, only asks before restarting",
+                    "Optimize         - pick what runs",
                     "Clean RAM only",
                     "Undo everything VekzyTweaks changed",
                     "Quit"
-                }, 0, _auto);
+                }, 1, false);
 
-                if (pick == 0) code = Optimize();
-                else if (pick == 1) code = CleanRamOnly();
-                else if (pick == 2) code = Undo();
+                if (pick == 0) code = Run(Plan.All());
+                else if (pick == 1) code = Run(Plan.Ask());
+                else if (pick == 2) code = CleanRamOnly();
+                else if (pick == 3) code = Undo();
                 else code = 0;
             }
 
@@ -89,26 +93,60 @@ namespace VekzyTweaks
 
         // ================================================================ optimize
 
-        private static int Optimize()
+        /// <summary>What a run does. Filled from the questions, the defaults or "everything".</summary>
+        private sealed class Plan
         {
-            int preset = Ui.Choice("Which tweak set?", new string[]
-            {
-                "Safe only     - nothing stops working, no downsides at all",
-                "Recommended   - the best mix, Xbox / Store / printers keep working",
-                "Gamer max     - recommended + every non-aggressive gaming, network and power tweak",
-                "Everything    - all tweaks, except ones that turn off security"
-            }, 1, _auto);
+            public int Preset = 1;
+            public bool Restore = true, Temp = true, Startup, Ram = true, AutoRam, Lean, Confirm = true, Everything;
 
-            bool restore = Ui.YesNo("Make a restore point first?", true, _auto);
-            bool temp = Ui.YesNo("Clean temp files, caches and old logs?", true, _auto);
-            bool startup = Ui.YesNo("Turn off third-party startup apps? (drivers and antivirus are kept)", false, _auto);
-            bool ram = Ui.YesNo("Clean RAM when it's done?", true, _auto);
-            bool autoRam = Ui.YesNo("Clean RAM automatically in the background every 5 minutes?", false, _auto);
+            public static Plan Defaults() { return new Plan(); }
+
+            public static Plan All()
+            {
+                Plan p = new Plan();
+                p.Preset = 3;
+                p.Startup = p.AutoRam = p.Lean = true;
+                p.Confirm = false;
+                p.Everything = true;
+                return p;
+            }
+
+            public static Plan Ask()
+            {
+                Plan p = new Plan();
+                p.Preset = Ui.Choice("Which tweak set?", new string[]
+                {
+                    "Safe only     - nothing stops working, no downsides at all",
+                    "Recommended   - the best mix, Xbox / Store / printers keep working",
+                    "Gamer max     - recommended + every non-aggressive gaming, network and power tweak",
+                    "Everything    - all tweaks, except ones that turn off security"
+                }, 1, false);
+                p.Restore = Ui.YesNo("Make a restore point first?", true, false);
+                p.Lean = Ui.YesNo("Cut background processes harder? (Lean mode: more services, prefetch, OneDrive, Edge preload)", false, false);
+                p.Temp = Ui.YesNo("Clean temp files, caches and old logs?", true, false);
+                p.Startup = Ui.YesNo("Turn off third-party startup apps? (drivers and antivirus are kept)", false, false);
+                p.Ram = Ui.YesNo("Clean RAM when it's done?", true, false);
+                p.AutoRam = Ui.YesNo("Clean RAM automatically in the background every 5 minutes?", false, false);
+                return p;
+            }
+        }
+
+        private static int Run(Plan plan)
+        {
+            if (plan.Everything)
+            {
+                Ui.Section("Everything");
+                Ui.Line("Every tweak except the ones that turn off security, Lean mode, startup apps off,");
+                Ui.Line("temp clean-up, RAM clean and background RAM cleaning. A restore point comes first.");
+                Ui.Dim("Nothing more will be asked until the restart question at the end.");
+            }
 
             Ui.Blank();
             Ui.Step("Reading your system");
+            int procBefore = Processes();
             List<Tweak> catalog = Catalog.Build();
-            List<Tweak> chosen = Presets.Pick(catalog, preset);
+            List<Tweak> chosen = Presets.Pick(catalog, plan.Preset);
+            if (plan.Lean) AddLean(catalog, chosen);
             List<string> dropped = new List<string>();
             chosen = Presets.WithoutConflicts(chosen, catalog, dropped);
 
@@ -120,20 +158,23 @@ namespace VekzyTweaks
                 else todo.Add(t);
             }
 
-            Ui.Line(Presets.Names[preset] + ": " + todo.Count + " to change, " + already + " already set.");
-            int aggressive = 0;
-            foreach (Tweak t in todo) if (t.Risk == Risk.Aggressive) aggressive++;
-            if (aggressive > 0)
-                Ui.Warn(aggressive + " of them are aggressive (real trade-offs). Run with --list to see what each one costs.");
-
-            if (!Ui.YesNo("Start now?", true, _auto)) return 0;
+            Ui.Line((plan.Everything ? "Everything" : Presets.Names[plan.Preset]) + (plan.Lean && !plan.Everything ? " + Lean mode" : "") +
+                    ": " + todo.Count + " to change, " + already + " already set.");
+            if (plan.Confirm)
+            {
+                int aggressive = 0;
+                foreach (Tweak t in todo) if (t.Risk == Risk.Aggressive) aggressive++;
+                if (aggressive > 0)
+                    Ui.Warn(aggressive + " of them are aggressive (real trade-offs). Run with --list to see what each one costs.");
+                if (!Ui.YesNo("Start now?", true, _auto)) return 0;
+            }
 
             Stopwatch clock = Stopwatch.StartNew();
 
             // -------------------------------------------------------- restore point
-            if (restore)
+            if (plan.Restore)
             {
-                Ui.Section("Restore point");
+                Ui.Section("Restore");
                 Ui.Step("Creating restore point (can take a minute)");
                 string msg;
                 if (RestorePoint.Create(out msg)) Ui.Ok("Restore point created");
@@ -152,23 +193,24 @@ namespace VekzyTweaks
                 if (report.Failed > failedBefore) Ui.Fail(count + t.Name);
                 else Ui.Ok(count + t.Name);
             }
+            if (todo.Count == 0) Ui.Dim("Everything in this set is already on.");
             report.Skipped += already;
             if (dropped.Count > 0)
                 Ui.Dim("Skipped " + dropped.Count + " that clash with something already on: " + string.Join(", ", dropped.ToArray()));
 
             // -------------------------------------------------------------- startup
-            if (startup)
+            if (plan.Startup)
             {
-                Ui.Section("Startup apps");
+                Ui.Section("Startup");
                 List<StartupEntry> entries = Startup.Scan();
                 int n = Startup.DisableAllThirdParty(entries, delegate(string name) { Ui.Ok("Off at startup: " + name); });
                 if (n == 0) Ui.Dim("Nothing to turn off.");
             }
 
             // --------------------------------------------------------- auto RAM task
-            if (autoRam)
+            if (plan.AutoRam)
             {
-                Ui.Section("Background RAM cleaning");
+                Ui.Section("Auto RAM");
                 Tweak task = Find(catalog, "ram-standby-autoclear");
                 if (task == null) Ui.Fail("Not available on this PC.");
                 else if (task.IsApplied()) Ui.Dim("Already set up.");
@@ -178,7 +220,7 @@ namespace VekzyTweaks
 
             // ----------------------------------------------------------- clean temp
             long freedDisk = 0;
-            if (temp)
+            if (plan.Temp)
             {
                 Ui.Section("Clean-up");
                 Storage.ReclaimResult r = Storage.ReclaimSafe(null);
@@ -188,11 +230,13 @@ namespace VekzyTweaks
 
             // ------------------------------------------------------------ clean RAM
             long freedRam = 0;
-            if (ram)
+            if (plan.Ram)
             {
                 Ui.Section("RAM");
                 freedRam = RunCleaner();
             }
+
+            int procAfter = Processes();
 
             // --------------------------------------------------------------- summary
             clock.Stop();
@@ -200,11 +244,14 @@ namespace VekzyTweaks
             Ui.Line("Changed       " + report.Applied);
             Ui.Line("Already set   " + report.Skipped);
             if (report.Failed > 0) Ui.Line("Failed        " + report.Failed);
-            if (temp) Ui.Line("Disk freed    " + Mb(freedDisk));
-            if (ram) Ui.Line("RAM freed     " + Mb(freedRam));
+            if (procBefore > 0 && procAfter > 0)
+                Ui.Line("Processes     " + procBefore + " -> " + procAfter + (procAfter < procBefore ? "  (-" + (procBefore - procAfter) + ")" : ""));
+            if (plan.Temp) Ui.Line("Disk freed    " + Mb(freedDisk));
+            if (plan.Ram) Ui.Line("RAM freed     " + Mb(freedRam));
             Ui.Line("Time          " + clock.Elapsed.ToString(@"m\:ss"));
             foreach (string f in report.Failures) Ui.Dim("  failed: " + f);
             Ui.Dim("Log: " + Logger.Dir);
+            if (report.Applied > 0) Ui.Dim("Services that were turned off are fully gone after the restart, so the process count drops more then.");
             Ui.Blank();
 
             if (report.Applied > 0)
@@ -218,6 +265,30 @@ namespace VekzyTweaks
                 }
             }
             return report.Failed > 0 ? 2 : 0;
+        }
+
+        /// <summary>Lean mode's process cuts, added to the run's list (conflicts get filtered after).</summary>
+        private static void AddLean(List<Tweak> catalog, List<Tweak> chosen)
+        {
+            HashSet<string> have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Tweak t in chosen) have.Add(t.Id);
+            List<string> ids = new List<string>(LeanMode.Always);
+            ids.AddRange(LeanMode.Deep);
+            foreach (string id in ids)
+            {
+                Tweak t = Find(catalog, id);
+                if (t != null && !t.LowersSecurity && have.Add(t.Id)) chosen.Add(t);
+            }
+            // every non-aggressive service cut, the way Lean mode does it
+            foreach (Tweak t in catalog)
+                if (t.Category == Catalog.CatServices && t.Risk != Risk.Aggressive && !t.LowersSecurity && have.Add(t.Id))
+                    chosen.Add(t);
+        }
+
+        private static int Processes()
+        {
+            try { return System.Diagnostics.Process.GetProcesses().Length; }
+            catch { return 0; }
         }
 
         // ================================================================ RAM only
