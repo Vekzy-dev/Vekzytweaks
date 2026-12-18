@@ -1,0 +1,82 @@
+# Builds and tests VekzyTweaks on every push. When you push a version tag
+# (v3.4.0 and so on) it also signs the exe if you've added a certificate,
+# records a build attestation (public proof the exe came from this source),
+# and attaches the exe plus its SHA256 to the GitHub release for that tag.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write        # upload to releases
+  id-token: write        # build attestation
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: cmd
+        run: build.bat
+
+      - name: Self-test
+        shell: cmd
+        run: tests\run-tests.bat
+
+      # Optional. Add two repository secrets to turn it on:
+      #   SIGN_PFX_BASE64   your code-signing certificate (.pfx), base64-encoded
+      #   SIGN_PFX_PASSWORD its password
+      # Without them this step is skipped and the exe ships unsigned.
+      - name: Sign
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGN_PFX_BASE64 != ''
+        shell: pwsh
+        env:
+          SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' |
+                      Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /f $pfx /p $env:SIGN_PFX_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 VekzyTweaks.exe
+          if ($LASTEXITCODE -ne 0) { throw "signing failed" }
+          Remove-Item $pfx
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash VekzyTweaks.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  VekzyTweaks.exe" | Set-Content -NoNewline -Encoding ascii VekzyTweaks.exe.sha256
+          "SHA256: $h"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VekzyTweaks
+          path: |
+            VekzyTweaks.exe
+            VekzyTweaks.exe.sha256
+
+      - name: Attest
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: VekzyTweaks.exe
+
+      # Uploads into the release for this tag. If you already made the release
+      # by hand (with your own notes), the exe there is replaced by this build.
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "VekzyTweaks $($tag.TrimStart('v'))" --generate-notes }
+          gh release upload $tag VekzyTweaks.exe VekzyTweaks.exe.sha256 --clobber
