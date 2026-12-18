@@ -78,5 +78,8 @@ jobs:
         run: |
           $tag = '${{ github.ref_name }}'
           gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "VekzyTweaks $($tag.TrimStart('v'))" --generate-notes }
+          if ($LASTEXITCODE -ne 0) {
+            if (Test-Path RELEASE.md) { gh release create $tag --title "VekzyTweaks $($tag.TrimStart('v'))" --notes-file RELEASE.md }
+            else { gh release create $tag --title "VekzyTweaks $($tag.TrimStart('v'))" --generate-notes }
+          }
           gh release upload $tag VekzyTweaks.exe VekzyTweaks.exe.sha256 --clobber
